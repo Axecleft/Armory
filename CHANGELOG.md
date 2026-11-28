@@ -1,5 +1,10 @@
 # Axecleft's Armory — changelog
 
+## 1.14.9.39
+
+- French: Gilgalad's corrections to the translation file.
+- Ships Axecleft's Tools 9.75: no more `InteractionLayer` deprecation warning at Foundry startup. Reported by Gilgalad.
+
 ## 1.14.9.38
 
 - **Merchants that take one currency** (Axecleft's Shop 1.40, suggested by Seph): in a merchant's GM shop settings, **Coins it takes** can be any coins, the standard coins only, or one of D35E's custom currencies (such as *Minted Geld*). With a custom currency, prices show and are paid in whole coins of it, and what the merchant buys he pays in it too. See MERCHANT-GENERATOR-CHANGELOG.md.
