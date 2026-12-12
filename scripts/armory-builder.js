@@ -263,7 +263,7 @@ export class ArmoryBuilder {
       const where = foe ? "prefix" : rule ? (rule.of ? "suffix" : "prefix") : String(ne.suffix ?? "").trim() && !String(ne.prefix ?? "").trim() ? "suffix" : "prefix";
       words[where].push(word); shown[where].push(D.W(word, wordShown));
       const enTitle = foe ? `Bane (${foe.foe})` : rule ? abilityTitle(rule.key) : label;
-      const shownTitle = enhEn && enh.name !== enhEn ? (foe || normName(enhEn) === normName(rule?.key ?? label) ? enh.name : `${enh.name} (${enTitle})`) : enTitle;
+      const shownTitle = D.ownT(enTitle) ? D.ownT(enTitle) : enhEn && enh.name !== enhEn ? (foe || normName(enhEn) === normName(rule?.key ?? label) ? enh.name : `${enh.name} (${enTitle})`) : enTitle;
       abilityNotes.push({ title: shownTitle, en: enTitle, html: D.descriptionOf(enh), cost: c, craft: rule?.craft ?? null, enh, psionic: !!rule?.psionic,
         against: foe ? foe.foe.toLowerCase() : AGAINST[normName(rule?.key ?? label)] ?? null });
     }

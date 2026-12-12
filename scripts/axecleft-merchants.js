@@ -15,7 +15,7 @@
  * Other modules can add shop types:
  *   AxecleftMerchants.registerMerchantType({ module, key, label, categories: { "mundane:weapon": 5, ... }, filter, tags });
  */
-const AXECLEFT_MERCHANTS_VERSION = 7.96; // 7.96: Security (guards, wards, locked goods…): how hard the shop is to rob (Axecleft's Shop 1.21); 7.95: merchants get Axecleft's own shop sheet (axecleft-trade.js) when it's loaded; 7.94: a tour of each tab (Tour Management, and the window's ⋮ menu); 7.6: text in the world's language (Axecleft's Tools 8.2 language files); 7.7: shop names through the grammar and word files (Tools 8.4); 7.8: shop words have their own word-file lines (Shop: Anvil); 7.9: Foundry v11 (Tools 9 window and dialogs)
+const AXECLEFT_MERCHANTS_VERSION = 7.98; // 7.98: Shop Tags tab: with no row ticked, Add, Remove, Clear and Reset work on the row you last clicked or typed in (and tick it), and clicking an item's name ticks its row; 7.97: texts translated from this module's own language file first (Axecleft's Tools 9.78); 7.96: Security (guards, wards, locked goods…): how hard the shop is to rob (Axecleft's Shop 1.21); 7.95: merchants get Axecleft's own shop sheet (axecleft-trade.js) when it's loaded; 7.94: a tour of each tab (Tour Management, and the window's ⋮ menu); 7.6: text in the world's language (Axecleft's Tools 8.2 language files); 7.7: shop names through the grammar and word files (Tools 8.4); 7.8: shop words have their own word-file lines (Shop: Anvil); 7.9: Foundry v11 (Tools 9 window and dialogs)
 const AXECLEFT_MERCHANTS_HOST = (() => {
   try { return decodeURIComponent(new URL(import.meta.url).pathname).match(/\/modules\/([^/]+)\//)?.[1] ?? null; } catch (e) { return null; }
 })();
@@ -184,7 +184,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
   const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const opt = (v, label, sel) => `<option value="${esc(v)}"${String(v) === String(sel ?? "") ? " selected" : ""}>${esc(label)}</option>`;
   // Text in the world's language (Axecleft's Tools 8.2 language files), else the English
-  const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
+  const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d, import.meta.url) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
   const locale = () => { const l = globalThis.AxecleftTools?.i18n?.lang; return l && l !== "en" ? l : "en-US"; };
   const num = (n) => Number(n).toLocaleString(locale());
   const gp = (n) => t("{n} gp", { n: num(Math.round(n * 100) / 100) });
@@ -1165,6 +1165,21 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
         drawStat(); fit();
       };
       const rowOf = (tr) => this.tagRows?.find((r) => r.id === tr?.dataset.id);
+      let lastRow = null; // 7.98: the row last clicked or typed in
+      body.addEventListener("focusin", (ev) => { const r = rowOf(ev.target.closest("tr")); if (r) lastRow = r; });
+      body.addEventListener("click", (ev) => {
+        const tr = ev.target.closest("tr"), r = rowOf(tr); if (!r) return;
+        lastRow = r;
+        if (ev.target.closest("input")) return;
+        r.ticked = !r.ticked; tr.querySelector("[data-tick]").checked = r.ticked; drawStat(); // a click on the name ticks the row
+      });
+      /** The rows a bulk button works on: the ticked rows shown, else the row last clicked or typed in (ticked for you). */
+      const targets = () => {
+        const ticked = visible().filter((r) => r.ticked); // only rows the filter shows, never hidden ones
+        if (ticked.length) return ticked;
+        if (lastRow && visible().includes(lastRow)) { lastRow.ticked = true; return [lastRow]; }
+        return [];
+      };
       body.addEventListener("change", (ev) => {
         const r = rowOf(ev.target.closest("tr")); if (!r) return;
         if (ev.target.matches("[data-tick]")) { r.ticked = ev.target.checked; drawStat(); }
@@ -1199,7 +1214,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
       action("tagScan", async () => { await scan(); draw(); });
       const edit = (fn) => {
         const w = el("tag.word").value;
-        const ticked = visible().filter((r) => r.ticked); // only rows the filter shows, never hidden ones
+        const ticked = targets();
         if (!ticked.length) throw new Error(t("Tick some of the rows shown first."));
         for (const r of ticked) r.text = fn(words(r.text), w).join(", ");
         draw();
@@ -1208,7 +1223,9 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
       action("tagRemove", () => edit((l, w) => l.filter((x) => parse(x).cats.join() + parse(x).hints.join() !== parse(w).cats.join() + parse(w).hints.join())));
       action("tagClear", () => edit(() => []));
       action("tagReset", () => {
-        for (const r of visible().filter((x) => x.ticked)) r.text = toText(proposal(r));
+        const ticked = targets();
+        if (!ticked.length) throw new Error(t("Tick some of the rows shown first."));
+        for (const r of ticked) r.text = toText(proposal(r));
         draw();
       });
       action("tagWrite", async () => {

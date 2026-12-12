@@ -27,7 +27,7 @@
  *
  * Register at load time (top level of your script). See README "For module authors".
  */
-const AXECLEFT_TREASURE_VERSION = 9.997; // 9.997: the epic share of the extra items on its own line under Campaign (long in French); long checkbox labels wrap instead of running out of the window; the chance of each custom curse (Lists tab), and how weights make it (Custom Curses page); inscription hints for armor and shields (DMG, default 30%) and other magic items (SRD: rings, rods, staffs, wands, wondrous items, 30%); "Items with charges can be intelligent" (house rule, off: the SRD); 9.996: the loot card shows a translated coin name alone ("PO", not "PO (gp)"); 9.995: a tour of each tab (Tour Management, and the window's ⋮ menu); 9.994: a share of treasure and merchant stock from your Item compendiums (Generation settings), Treasure weight tags; 9.993: Generation settings: Sizes of arms, Poisons and Cursed items start with their checkbox, like the other rows; 9.992: a list's note can be built when shown (Gemstones' value levels), column help as tooltips on the Lists tab; 9.991: numbers right-aligned in their boxes; Treasure Lists pages in the world's language (rewritten when it changes), a line per column, an example row and a warning to keep the headings; 9.99: Item Sources show the items found in each compendium of an extra source kind (enhancements, materials, spells…); 9.98: a cursed item's eerie light only while the curse is active (D35E sheet animations); 9.97: custom curses (Treasure Lists); 9.96: cursed items (SRD tables, Generation settings, Forge/Workshop option); 9.94: text in the world's language (Axecleft's Tools 8.2 language files); 9.95: Foundry v11 (Tools 9 window, chat), no intelligent items before D35E 3.1
+const AXECLEFT_TREASURE_VERSION = 9.9991; // 9.9991: Rare spells (Generation settings): a share of random potions, scrolls, wands and NPC spells from non-SRD spell sources; 9.999: texts translated from this module's own language file first (Axecleft's Tools 9.78); 9.998: the Treasure Lists engine (journal and shared library) moved to Axecleft's Tools 9.77, so every Axecleft module can keep lists; this file's list API and Lists tab now go through AxecleftTools.lists; 9.997: 9.997: the epic share of the extra items on its own line under Campaign (long in French); long checkbox labels wrap instead of running out of the window; the chance of each custom curse (Lists tab), and how weights make it (Custom Curses page); inscription hints for armor and shields (DMG, default 30%) and other magic items (SRD: rings, rods, staffs, wands, wondrous items, 30%); "Items with charges can be intelligent" (house rule, off: the SRD); 9.996: the loot card shows a translated coin name alone ("PO", not "PO (gp)"); 9.995: a tour of each tab (Tour Management, and the window's ⋮ menu); 9.994: a share of treasure and merchant stock from your Item compendiums (Generation settings), Treasure weight tags; 9.993: Generation settings: Sizes of arms, Poisons and Cursed items start with their checkbox, like the other rows; 9.992: a list's note can be built when shown (Gemstones' value levels), column help as tooltips on the Lists tab; 9.991: numbers right-aligned in their boxes; Treasure Lists pages in the world's language (rewritten when it changes), a line per column, an example row and a warning to keep the headings; 9.99: Item Sources show the items found in each compendium of an extra source kind (enhancements, materials, spells…); 9.98: a cursed item's eerie light only while the curse is active (D35E sheet animations); 9.97: custom curses (Treasure Lists); 9.96: cursed items (SRD tables, Generation settings, Forge/Workshop option); 9.94: text in the world's language (Axecleft's Tools 8.2 language files); 9.95: Foundry v11 (Tools 9 window, chat), no intelligent items before D35E 3.1
 const AXECLEFT_TREASURE_HOST = (() => {
   try { return decodeURIComponent(new URL(import.meta.url).pathname).match(/\/modules\/([^/]+)\//)?.[1] ?? null; } catch (e) { return null; }
 })();
@@ -95,7 +95,7 @@ const AXECLEFT_TREASURE_HOST = (() => {
   const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const opt = (v, label, sel) => `<option value="${esc(v)}"${String(v) === String(sel ?? "") ? " selected" : ""}>${esc(label)}</option>`;
   // Text in the world's language (Axecleft's Tools 8.2 language files), else the English
-  const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
+  const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d, import.meta.url) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
   const locale = () => { const l = globalThis.AxecleftTools?.i18n?.lang; return l && l !== "en" ? l : "en-US"; };
   const num = (n) => Number(n).toLocaleString(locale());
   const gp = (n) => t("{n} gp", { n: num(Math.round(n * 100) / 100) });
@@ -250,6 +250,8 @@ const AXECLEFT_TREASURE_HOST = (() => {
     size: { enabled: true, small: 30, medium: 60, large: 10 },
     // Version 9.994: how much treasure and merchant stock comes from the GM's Item compendiums where a module also supplies the category
     sources: { enabled: true, treasure: 0, merchants: 50 },
+    // Version 9.9991 (Axecleft): how often a random spell item's or NPC's spell is a non-SRD one from the Spell sources
+    rareSpells: { enabled: true, treasure: 5, merchants: 5, npcs: 5 },
     // Campaign switches (version 9.5), shared by every Axecleft module: psionic items and powers, and epic items
     rules: { psionics: true, epic: false, epicShare: 25 },
     // Token loot (version 9.7): each NPC token's own treasure by its CR
@@ -288,6 +290,13 @@ const AXECLEFT_TREASURE_HOST = (() => {
     const c = cat ? g[cat] : g;
     if (!c || c.on === false) return false;
     return Math.random() * 100 < (Number(c.chance) || 0);
+  }
+
+  /** 9.9991: is this random spell a rare (non-SRD) one? ctx: "treasure" | "merchants" | "npcs". */
+  function rareSpellRoll(ctx = "treasure") {
+    const r = generation().rareSpells;
+    if (!r?.enabled) return false;
+    return Math.random() * 100 < (Number(r[ctx]) || 0);
   }
 
   /* ------------------------------------------ */
@@ -855,6 +864,8 @@ const AXECLEFT_TREASURE_HOST = (() => {
       <div class="atg-checks">${cb("gen.poison.enabled", g.poison.enabled, /*t*/"Poisons")} <span style="flex:1">${num("gen.poison.chance", g.poison.chance, 100, 0.5)}<span class="hint">${esc(t("% of mundane item rolls become a poison from your item sources (house rule; raise it where poison is common)"))}</span></span></div>
       <div class="atg-checks">${cb("gen.sources.enabled", g.sources.enabled, /*t*/"Your item compendiums:")} <span>${num("gen.sources.treasure", g.sources.treasure)}${H("% of treasure")}</span> <span>${num("gen.sources.merchants", g.sources.merchants)}${H("% of merchant stock")}</span></div>
       <p class="hint">${t("Treasure by Level and token loot roll magic arms, potions, scrolls and the rest on the SRD tables of Axecleft's modules (Armory, Curios); this share of those items comes from your Item compendiums instead (same kind and grade, when one exists), so your own items turn up in treasure. Merchants draw this share of their stock from your Item compendiums wherever a module also supplies the kind (50%: half and half). An item tagged <code>Treasure weight: 3</code> comes up three times as often as the others in its compendium pool; <code>Treasure weight: 0</code>, never at random. Unticked: nothing from your compendiums where a module supplies the kind.")}</p>
+      <div class="atg-checks">${cb("gen.rareSpells.enabled", g.rareSpells.enabled, /*t*/"Rare spells:")} <span>${num("gen.rareSpells.treasure", g.rareSpells.treasure, 100, 0.5)}${H("% of treasure")}</span> <span>${num("gen.rareSpells.merchants", g.rareSpells.merchants, 100, 0.5)}${H("% of merchant stock")}</span> <span>${num("gen.rareSpells.npcs", g.rareSpells.npcs, 100, 0.5)}${H("% of NPC spells")}</span></div>
+      <p class="hint">${esc(t("Random potions, scrolls and wands take their spells from the SRD tables, and NPCs' spells from the SRD class lists. This share of those spells comes instead from the non-SRD spells in your Spell sources (Axecleft's Shared Data and the like: spells D35E's own compendium doesn't have), of the same level: rare finds."))}</p>
       <div class="atg-checks">${cb("gen.curse.enabled", g.curse.enabled, /*t*/"Cursed items")} <select name="gen.curse.method" style="flex:0 0 auto; width:auto">${[["flat", /*t*/"Flat rate"], ["grade", /*t*/"Rate by grade"]].map(([v, l]) => `<option value="${v}" ${g.curse.method === v ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select>
         <span data-curse="flat">${num("gen.curse.flat", g.curse.flat, 100, 0.5)}${H("% of magic items")}</span>
         <span data-curse="grade">${num("gen.curse.minor", g.curse.minor, 100, 0.5)}${H("% minor")} ${num("gen.curse.medium", g.curse.medium, 100, 0.5)}${H("% medium")} ${num("gen.curse.major", g.curse.major, 100, 0.5)}${H("% major and epic")}</span></div>
@@ -2059,412 +2070,57 @@ const AXECLEFT_TREASURE_HOST = (() => {
   /* ------------------------------------------ */
 
   /*
-   * Every Axecleft module can keep user-made lists (new gem types, weapon
-   * qualities, ...). They all live in one world journal, "Axecleft's Treasure
-   * Lists", one page per list, as plain tables the GM can edit like any journal
-   * page or add to from the generator's Lists tab. Every change is also saved
-   * to one library file in the Foundry Data folder
-   * (Data/axecleft-treasure/treasure-lists.json by default), outside the module
-   * and world folders, so module updates never touch it and every world on the
-   * server loads it. Loading only ever adds rows (matched by name).
-   *
-   * A module declares its lists at load time:
-   *   T.registerList({ module, key, page, label, cols: [[field, header, input?], ...], intro,
-   *                    help?, note?, example?, normalize?, format?, builtin?, names?, scopes?, prepare?, order? })
-   *   help: { field: "what goes in this column" } (version 9.991: a line per column on the page);
-   *   note: a closing sentence, or a function returning HTML blocks (version 9.992); example: { field: value } (an example row, shown in a table that isn't read)
-   *   input: { type: "text" | "number" | "select" | "checks", options: [[value, label]] | () => [...],
-   *            value, min, max, step, placeholder }
-   * and reads them with T.customList(module, key) (built-in rows minus the
-   * disabled ones, plus the GM's rows) or T.listRows(module, key) (the GM's rows only).
-   * Each module also gets a "Disabled Entries" page: built-in entries to switch off.
+   * Version 9.998: the lists engine (the "Axecleft's Treasure Lists" journal and the shared library file) moved to
+   * Axecleft's Tools 9.77 (AxecleftTools.lists), so every Axecleft module can keep lists, not only the treasure ones.
+   * The Treasure Generator keeps its API (T.registerList, T.customList, T.listRows…) and its Lists tab; they now go
+   * through AxecleftTools.lists. The journal, its pages and the library file are unchanged.
    */
-  registry.lists ??= new Map(); // "module|key" -> spec
-  const JOURNAL_NAME = "Axecleft's Treasure Lists";
-  const LIBRARY_FILE = "treasure-lists.json";
-  const LEGACY_MOD = "axecleft-gemstones"; // Gemstones 1.14 kept the journal flags and the library in its own layout
-  const J_FLAG = "axecleftLists", P_FLAG = "axecleftList", DISABLED = "disabled";
-
-  function registerList(def) {
-    if (!def?.module || !def?.key || !Array.isArray(def.cols) || def.key === DISABLED || /\|/.test(def.key)) {
-      return console.error("AxecleftTreasure | registerList() needs module, key (not \"disabled\") and cols", def);
-    }
-    const cols = def.cols.map((c) => (Array.isArray(c) ? { field: c[0], header: c[1], input: c[2] ?? null } : c));
-    if (!cols.some((c) => c.field === "name")) return console.error("AxecleftTreasure | registerList() needs a \"name\" column", def);
-    registry.lists.set(`${def.module}|${def.key}`, { intro: "", scopes: [], order: 100, ...def, page: def.page ?? def.label ?? def.key, label: def.label ?? def.page ?? def.key, cols, id: `${def.module}|${def.key}` });
-    api.refresh();
-  }
-  const listSpec = (m, k) => (k === DISABLED ? disabledSpec(m) : registry.lists.get(`${m}|${k}`) ?? null);
-  const activeLists = () => [...registry.lists.values()].filter(isActive).sort((a, b) => a.module.localeCompare(b.module) || (a.order ?? 100) - (b.order ?? 100));
-  const listModules = () => [...new Set(activeLists().map((s) => s.module))];
-  const modTitle = (m) => (m === CORR_MOD ? "Treasure Generator" : game.modules.get(m)?.title ?? m);
-  /** The values a disabled entry's List column can take for a module: its list keys, their scopes, and "any". */
-  const disableTargets = (m) => [...activeLists().filter((s) => s.module === m).flatMap((s) => [[s.key, s.label], ...(s.scopes ?? [])]), ["any", /*t*/"Any list"]];
-  function disabledSpec(m) {
-    return {
-      module: m, key: DISABLED, id: `${m}|${DISABLED}`, page: t("Disabled Entries ({module})", { module: t(modTitle(m)) }), label: /*t*/"Disabled entry",
-      cols: [{ field: "name", header: /*t*/"Name" }, { field: "list", header: /*t*/"List" }],
-      intro: t("Built-in entries of {module} that should never be used.", { module: esc(t(modTitle(m))) }),
-      help: { name: t("the built-in entry's name, as the module lists it."), list: t("which list it is switched off in: {lists}.", { lists: disableTargets(m).map(([v]) => esc(v)).join(", ") }) },
-      example: { name: "Example entry", list: "any" },
-      normalize: (r) => ({ name: String(r.name).trim(), list: String(r.list ?? "any").trim().toLowerCase() || "any" }),
-    };
-  }
-
-  /* ---- tables <-> rows ---- */
-  const decodeCell = (s) => String(s).replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-  const headKey = (s) => decodeCell(s).toLowerCase().replace(/[^a-z]/g, "");
-  const rowKey = (r) => `${String(r.name).toLowerCase()}|${r.list ?? ""}`;
-
-  /** Clean up one row for a list (null if it has no name). */
-  function normalizeRow(spec, r0) {
-    const name = String(r0?.name ?? "").trim();
-    if (!name) return null;
-    if (spec.normalize) { const r = spec.normalize({ ...r0, name }); return r?.name ? r : null; }
-    const out = { name };
-    for (const c of spec.cols) {
-      if (c.field === "name") continue;
-      const v = r0?.[c.field], t = c.input?.type;
-      if (t === "number") { const n = parseFloat(v); out[c.field] = Number.isFinite(n) ? n : Number(c.input.value ?? 0); }
-      else if (t === "checks") out[c.field] = (Array.isArray(v) ? v : String(v ?? "").split(/[,;]/)).map((x) => String(x).trim()).filter(Boolean);
-      else out[c.field] = Array.isArray(v) ? v : String(v ?? "").trim();
-    }
-    return out;
-  }
-  const cellText = (spec, field, row) => {
-    const own = spec.format?.(field, row);
-    if (own !== undefined && own !== null) return String(own);
-    const v = row[field];
-    if (Array.isArray(v)) return v.join(", ");
-    return /^\s*</.test(String(v ?? "")) ? decodeCell(v) : String(v ?? "");
-  };
-  /** Read the first table of a page into rows, matching columns by their headers. */
-  function parseTable(spec, html) {
-    const table = String(html ?? "").match(/<table[\s\S]*?<\/table>/i)?.[0];
-    if (!table) return [];
-    const rows = [...table.matchAll(/<tr[\s\S]*?<\/tr>/gi)].map((m) => [...m[0].matchAll(/<t([hd])[^>]*>([\s\S]*?)<\/t\1>/gi)].map((c) => c[2]));
-    if (!rows.length) return [];
-    const header = rows[0].map(headKey);
-    const index = spec.cols.map(({ header: h }) => { const i = header.indexOf(headKey(h)); return i >= 0 ? i : header.findIndex((x) => x.startsWith(headKey(h).slice(0, 5))); });
-    return rows.slice(1).map((cells) => {
-      const r = {};
-      spec.cols.forEach(({ field }, j) => { const i = index[j]; r[field] = i >= 0 && cells[i] !== undefined ? decodeCell(cells[i]) : ""; });
-      return normalizeRow(spec, r);
-    }).filter(Boolean);
-  }
-  // Version 9.991: the page text in the world's language, a line per column (its heading as written in the table, and translated),
-  // a warning to keep the headings, and an example row in a second table (only the first table is read)
-  const TEXT_VERSION = 4; // 4 (9.997): Custom Curses explains how a weight becomes a chance
-  /** A list's closing note as HTML blocks: a function's own HTML, or a sentence in a paragraph. */
-  const noteHtml = (spec) => { try { return typeof spec.note === "function" ? String(spec.note() ?? "") : spec.note ? `<p>${t(spec.note)}</p>` : ""; } catch (e) { return ""; } };
-  const helpText = (spec, field) => (spec.help?.[field] ? decodeCell(t(spec.help[field])) : "");
-  const textStamp = () => `${game.i18n?.lang ?? "en"}|${TEXT_VERSION}`;
-  const headerShown = (h) => { const tr = t(h); return tr !== h ? `<strong>${esc(h)}</strong> (${esc(tr)})` : `<strong>${esc(h)}</strong>`; };
-  function tableHtml(spec, rows) {
-    const head = spec.cols.map((c) => `<th>${esc(c.header)}</th>`).join("");
-    const body = [...rows].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<tr>${spec.cols.map((c) => `<td>${esc(cellText(spec, c.field, r))}</td>`).join("")}</tr>`).join("");
-    const blank = `<tr>${spec.cols.map(() => "<td></td>").join("")}</tr>`;
-    const help = spec.cols.filter((c) => spec.help?.[c.field]).map((c) => `<li>${headerShown(c.header)}: ${t(spec.help[c.field])}</li>`).join("");
-    let out = `<p>${spec.intro ? t(spec.intro) : ""}</p>${help ? `<ul>${help}</ul>` : ""}${noteHtml(spec)}`
-      + `<p><em>${esc(t("Add a row to the table (or use the Lists tab of the Treasure Generator). Rows without a name are ignored."))}</em></p>`
-      + `<p><strong>${esc(t("Keep the column headings exactly as they are (in English), even in a translated world: the modules find the columns by them."))}</strong></p>`
-      + `<table><thead><tr>${head}</tr></thead><tbody>${body}${blank}</tbody></table>`;
-    if (spec.example) {
-      const ex = normalizeRow(spec, spec.example) ?? spec.example;
-      out += `<h3>${esc(t("Example"))}</h3><p><em>${esc(t("A filled-in row, for reference. This table is never read: add your rows to the table above."))}</em></p>`
-        + `<table><thead><tr>${head}</tr></thead><tbody><tr>${spec.cols.map((c) => `<td>${esc(cellText(spec, c.field, ex))}</td>`).join("")}</tr></tbody></table>`;
-    }
-    return out;
-  }
-  /** Add rows from extra that base doesn't have (by name). Returns { rows, added }. */
-  function mergeRows(spec, base = [], extra = []) {
-    const have = new Map(base.map((r) => [rowKey(r), r]));
-    let added = 0;
-    for (const r0 of extra ?? []) { const r = normalizeRow(spec, r0); if (r && !have.has(rowKey(r))) { have.set(rowKey(r), r); added++; } }
-    return { rows: [...have.values()], added };
-  }
-
-  /* ---- the journal ---- */
-  // Column headers and page names stay in English: they are how the tables are read back
-  const HOW_TO = () => `<h2>${JOURNAL_NAME}</h2>
-<p>${t("These pages hold <strong>your own additions</strong> to Axecleft's modules ({modules}), plus any built-in entries you want switched off.", { modules: listModules().map((m) => esc(modTitle(m))).join(", ") || esc(t("none active")) })}</p>
-<ul>
-<li>${t("Edit the tables on the other pages like any journal table, or use the <strong>Lists</strong> tab of the Treasure Generator (Axecleft's Tools on the left toolbar).")}</li>
-<li>${esc(t("Changes take effect at once."))}</li>
-<li>${t("<strong>Shared library:</strong> every change is also saved to <code>Data/{path}</code> on your Foundry server. Module updates never touch that file, and every world on this Foundry install loads it, so your lists follow you from world to world. Loading only adds missing rows; it never deletes rows from a world.", { path: esc(libraryPath()) })}</li>
-<li>${esc(t("Pages of a module that isn't active are kept as they are."))}</li>
-<li>${t("To move the lists to a different Foundry install, use <strong>Export</strong> and <strong>Import</strong> on the Lists tab.")}</li>
-<li>${esc(t("Keep the column headings in English: they are how the modules read the tables."))}</li>
-</ul>
-<p>${esc(t("Deleting this journal is safe: it is rebuilt from the shared library the next time the world loads."))}</p>`;
-  let suppressSave = 0;
-  const pageId = (p) => p?.flags?.world?.[P_FLAG] ?? null;
-  function findJournal() {
-    const all = game.journal ?? [];
-    return all.find((j) => j.flags?.world?.[J_FLAG]) ?? all.find((j) => j.flags?.[LEGACY_MOD]?.lists) ?? null;
-  }
-  const pageFor = (j, spec) => j?.pages?.find((p) => pageId(p) === spec.id) ?? null;
-  const T_FLAG = "axecleftListText"; // the language and text version a page was written in (version 9.991)
-  const newPage = (spec, rows, sort) => ({ name: t(spec.page), type: "text", text: { content: tableHtml(spec, rows) }, sort, flags: { world: { [P_FLAG]: spec.id, [T_FLAG]: textStamp() } } });
-  /** Pages written in another language or an older text version are written again in the world's language (their rows are kept). */
-  async function refreshTexts(j) {
-    const stamp = textStamp(), updates = [];
-    for (const p of j.pages ?? []) {
-      if (p.flags?.world?.[T_FLAG] === stamp) continue;
-      const id = pageId(p);
-      if (id === "howto") { updates.push({ _id: p.id, name: t("How to Use"), "text.content": HOW_TO(), [`flags.world.${T_FLAG}`]: stamp }); continue; }
-      const [m, k] = String(id ?? "").split("|");
-      const spec = m && k ? listSpec(m, k) : null;
-      if (!spec || !isActive(spec)) continue; // pages of inactive modules stay as they are
-      const html = p.text?.content ?? "", rows = parseTable(spec, html);
-      // A table the modules can't fully read (a heading renamed by hand) is left alone, so no row is lost
-      const table = String(html).match(/<table[\s\S]*?<\/table>/i)?.[0] ?? "";
-      const heads = [...(table.match(/<tr[\s\S]*?<\/tr>/i)?.[0] ?? "").matchAll(/<t([hd])[^>]*>([\s\S]*?)<\/t\1>/gi)].map((c) => headKey(c[2]));
-      if (table && spec.cols.some((c) => !heads.includes(headKey(c.header)))) { console.warn(`AxecleftTreasure | Treasure Lists: "${p.name}" has rows the modules can't read (a column heading changed?); its text was not updated.`); continue; }
-      updates.push({ _id: p.id, name: t(spec.page), "text.content": tableHtml(spec, rows), [`flags.world.${T_FLAG}`]: stamp });
-    }
-    if (updates.length) await j.updateEmbeddedDocuments("JournalEntryPage", updates);
-  }
-  const specsFor = (m) => [...activeLists().filter((s) => s.module === m), disabledSpec(m)];
-
-  /** Gemstones 1.14 journal: flags under its module scope, and a plain "Disabled Entries" page. Move them to the shared layout. */
-  async function migrateJournal(j) {
-    if (j.flags?.world?.[J_FLAG]) return;
-    for (const p of j.pages ?? []) {
-      const old = p.flags?.[LEGACY_MOD]?.list;
-      if (old && !pageId(p)) {
-        const upd = { [`flags.world.${P_FLAG}`]: `${LEGACY_MOD}|${old}` };
-        if (old === DISABLED) upd.name = disabledSpec(LEGACY_MOD).page;
-        await p.update(upd);
-      } else if (!pageId(p) && p.name === "How to Use") await p.update({ [`flags.world.${P_FLAG}`]: "howto", "text.content": HOW_TO() });
-    }
-    await j.update({ [`flags.world.${J_FLAG}`]: true });
-    console.log("AxecleftTreasure | moved the Treasure Lists journal to the shared layout");
-  }
-
-  /** The world's lists journal, created if missing; migrated and given pages for any newly registered lists. */
-  async function getJournal({ create = true } = {}) {
-    let j = findJournal();
-    if (!game.user?.isGM) return j;
-    if (!j && !create) return null;
-    suppressSave++;
-    try {
-      if (!j) {
-        const specs = listModules().flatMap(specsFor);
-        j = await JournalEntry.create({
-          name: JOURNAL_NAME, ownership: { default: 0 }, flags: { world: { [J_FLAG]: true } },
-          pages: [{ name: t("How to Use"), type: "text", text: { content: HOW_TO() }, sort: 0, flags: { world: { [P_FLAG]: "howto", [T_FLAG]: textStamp() } } },
-            ...specs.map((s, i) => newPage(s, [], (i + 1) * 1000))],
-        });
-        return j;
-      }
-      await migrateJournal(j);
-      const missing = listModules().flatMap(specsFor).filter((s) => !pageFor(j, s));
-      if (missing.length) {
-        const top = Math.max(0, ...(j.pages ?? []).map((p) => p.sort ?? 0));
-        await j.createEmbeddedDocuments("JournalEntryPage", missing.map((s, i) => newPage(s, [], top + (i + 1) * 1000)));
-      }
-      await refreshTexts(j);
-      return j;
-    } finally { suppressSave--; }
-  }
-
-  /** One module's lists from the journal: { key: rows, ..., disabled: rows }. */
-  function readModule(m, j = findJournal()) {
-    const out = {};
-    for (const s of specsFor(m)) out[s.key] = j ? parseTable(s, pageFor(j, s)?.text?.content ?? "") : [];
-    return out;
-  }
-  /** Every active module's lists: { module: { key: rows } }. */
-  const readAll = (j = findJournal()) => Object.fromEntries(listModules().map((m) => [m, readModule(m, j)]));
-  const countRows = (all) => Object.values(all ?? {}).reduce((a, mod) => a + Object.values(mod ?? {}).reduce((b, rows) => b + (rows?.length ?? 0), 0), 0);
-
-  /** Rewrite the pages that changed. all: { module: { key: rows } } (modules missing from it are left alone). */
-  async function writeLists(all, { save = true } = {}) {
-    const j = await getJournal();
-    const current = readAll(j);
-    suppressSave++;
-    try {
-      for (const [m, lists] of Object.entries(all)) {
-        for (const s of specsFor(m)) {
-          if (!lists?.[s.key] || JSON.stringify(current[m]?.[s.key]) === JSON.stringify(lists[s.key])) continue;
-          const page = pageFor(j, s), content = tableHtml(s, lists[s.key]);
-          if (page) await page.update({ name: t(s.page), "text.content": content, [`flags.world.${T_FLAG}`]: textStamp() });
-          else await j.createEmbeddedDocuments("JournalEntryPage", [newPage(s, lists[s.key])]);
-        }
-      }
-    } finally { suppressSave--; }
+  const L = globalThis.AxecleftTools?.lists;
+  if (!L) console.error("AxecleftTreasure | Axecleft's Tools 9.77 or later is needed for the Treasure Lists (scripts/axecleft-tools.js must load first).");
+  // Lists registered with an older copy of this file move to the shared registry
+  if (L && registry.lists && registry.lists !== L.registry) for (const [k, s] of registry.lists) if (!L.registry.has(k)) L.registry.set(k, s);
+  if (L) registry.lists = L.registry; else registry.lists ??= new Map();
+  const JOURNAL_NAME = L?.JOURNAL_NAME ?? "Axecleft's Treasure Lists";
+  const DISABLED = L?.DISABLED ?? "disabled";
+  const registerList = (def) => { L?.registerList(def); api.refresh(); };
+  const activeLists = () => L?.activeLists() ?? [];
+  const listModules = () => L?.listModules() ?? [];
+  const modTitle = (m) => L?.modTitle(m) ?? m;
+  const disabledSpec = (m) => L.disabledSpec(m);
+  const normalizeRow = (...a) => L.normalizeRow(...a);
+  const parseTable = (...a) => L.parseTable(...a);
+  const tableHtml = (...a) => L.tableHtml(...a);
+  const mergeRows = (...a) => L.mergeRows(...a);
+  const noteHtml = (s) => L?.noteHtml(s) ?? "";
+  const helpText = (s, f) => L?.helpText(s, f) ?? "";
+  const findJournal = () => L?.findJournal() ?? null;
+  const getJournal = (o) => L.getJournal(o);
+  const readModule = (...a) => L?.readModule(...a) ?? {};
+  const readAll = (...a) => L?.readAll(...a) ?? {};
+  const writeLists = (...a) => L.writeLists(...a);
+  const addRow = (...a) => L.addRow(...a);
+  const removeRow = (...a) => L.removeRow(...a);
+  const listRows = (m, k) => L?.listRows(m, k) ?? [];
+  const disabledEntries = (m) => L?.disabledEntries(m) ?? [];
+  const customList = (m, k) => L?.customList(m, k) ?? [];
+  const registerLibrarySettings = () => L?.registerLibrarySettings();
+  const librarySync = () => L?.librarySync() ?? "auto";
+  const libraryPath = () => L?.libraryPath() ?? "axecleft-treasure/treasure-lists.json";
+  const fileModules = (d) => L?.fileModules(d) ?? null;
+  const readLibrary = () => L?.readLibrary() ?? null;
+  const saveLibrary = () => L?.saveLibrary() ?? false;
+  const loadLibrary = (o) => L?.loadLibrary(o) ?? 0;
+  const exportLists = () => L?.exportLists();
+  const importLists = (f) => L.importLists(f);
+  // The journal start-up and page hooks are Axecleft's Tools' own now; these stay for anything that still calls them.
+  const startLists = async () => {};
+  const onListPage = () => {};
+  /** A list page changed (Tools' hook): the price corrections index, a rescan after the GM edits Price Corrections, and the window. */
+  let rescanTimer = null;
+  function onListsChanged(page) {
     corrIndex = null;
-    Hooks.callAll("axecleftTreasure.listsChanged");
+    if (page && game.user?.isGM && (page.flags?.world?.axecleftList === `${CORR_MOD}|prices` || /price corrections/i.test(page?.name ?? ""))) { clearTimeout(rescanTimer); rescanTimer = setTimeout(() => scanCompendiums(), 1500); }
     api.refresh();
-    if (save && librarySync() === "auto") await saveLibrary();
-  }
-
-  /** Add one row (replacing a row of the same name). */
-  async function addRow(m, k, row) {
-    const spec = listSpec(m, k);
-    if (!spec) throw new Error(t("There is no list \"{list}\" for {module}.", { list: k, module: m }));
-    const r = normalizeRow(spec, row);
-    if (!r) throw new Error(t("It needs a name."));
-    const lists = readModule(m, await getJournal());
-    lists[k] = lists[k].filter((x) => rowKey(x) !== rowKey(r)).concat(r);
-    await writeLists({ [m]: lists });
-    return r;
-  }
-  /** Remove a row by name (and List, for disabled entries). */
-  async function removeRow(m, k, name, list = undefined) {
-    const lists = readModule(m, await getJournal());
-    const key = rowKey({ name, list });
-    const before = lists[k]?.length ?? 0;
-    lists[k] = (lists[k] ?? []).filter((x) => rowKey(x) !== key);
-    if (lists[k].length !== before) await writeLists({ [m]: lists });
-    return before - lists[k].length;
-  }
-
-  /** The GM's rows of a list. */
-  const listRows = (m, k) => readModule(m)[k] ?? [];
-  /** A module's disabled entries: [{ name, list }]. */
-  const disabledEntries = (m) => readModule(m)[DISABLED] ?? [];
-  /**
-   * A list as a module should use it: its built-in rows (spec.builtin) minus the disabled ones,
-   * then the GM's rows (which replace built-in rows of the same name). Rows get source "builtin" or "custom".
-   */
-  function customList(m, k) {
-    const spec = listSpec(m, k);
-    if (!spec) return [];
-    const mod = readModule(m);
-    const off = new Set((mod[DISABLED] ?? []).map((d) => `${d.list}|${String(d.name).toLowerCase()}`));
-    const on = (r) => !off.has(`${k}|${String(r.name).toLowerCase()}`) && !off.has(`any|${String(r.name).toLowerCase()}`) && !(r.scope && off.has(`${r.scope}|${String(r.name).toLowerCase()}`));
-    let builtin = [];
-    try { builtin = (typeof spec.builtin === "function" ? spec.builtin() : spec.builtin) ?? []; } catch (e) { console.warn(`AxecleftTreasure | ${spec.id} builtin failed`, e); }
-    const own = mod[k] ?? [];
-    const mine = new Set(own.map((r) => String(r.name).toLowerCase()));
-    return [...builtin.filter((r) => on(r) && !mine.has(String(r.name).toLowerCase())).map((r) => ({ ...r, source: r.source ?? "builtin" })), ...own.map((r) => ({ ...r, source: "custom" }))];
-  }
-
-  /* ---- the shared library file ---- */
-  let libNs = null;
-  function registerLibrarySettings() {
-    for (const ns of [host(), "world"].filter(Boolean)) {
-      try {
-        const reg = (k, o) => { if (!game.settings.settings?.has?.(`${ns}.${k}`)) game.settings.register(ns, k, { scope: "world", config: true, ...o }); };
-        reg("librarySync", { name: /*t*/"Shared treasure lists library", hint: /*t*/"Automatic: your Treasure Lists (custom gems, art objects, materials, curses, price corrections and so on, for every Axecleft module) are saved to a file in the Foundry Data folder whenever you change them, and every world loads them at start-up, so they survive module updates and follow you between worlds. Manual: only when you press Save / Load on the Treasure Generator's Lists tab.", type: String, default: "auto", choices: { auto: /*t*/"Automatic", manual: /*t*/"Manual" } });
-        reg("libraryFolder", { name: /*t*/"Shared library folder", hint: /*t*/"Folder inside your Foundry Data folder that holds treasure-lists.json.", type: String, default: "axecleft-treasure" });
-        libNs = ns;
-        return;
-      } catch (e) { console.warn(`AxecleftTreasure | could not register the library settings under "${ns}"`, e); }
-    }
-  }
-  const libSetting = (k, d) => { try { return libNs ? game.settings.get(libNs, k) ?? d : d; } catch (e) { return d; } };
-  const librarySync = () => libSetting("librarySync", "auto");
-  const libraryFolder = () => String(libSetting("libraryFolder", "") || "axecleft-treasure").replace(/^\/+|\/+$/g, "");
-  const libraryPath = () => `${libraryFolder()}/${LIBRARY_FILE}`;
-  const FPi = () => foundry.applications?.apps?.FilePicker?.implementation ?? (typeof FilePicker !== "undefined" ? FilePicker : globalThis.FilePicker);
-  const fileSource = () => (typeof ForgeVTT !== "undefined" && ForgeVTT?.usingTheForge ? "forgevtt" : "data");
-
-  /** { module: { key: rows } } from a library or export file, old (Gemstones 1.14) or new layout. */
-  function fileModules(data) {
-    if (!data || typeof data !== "object") return null;
-    if (data.modules && typeof data.modules === "object") return data.modules;
-    if (data.lists && typeof data.lists === "object") return { [data.module || LEGACY_MOD]: data.lists };
-    if (["gems", "objects", "materials", "embellishments"].some((k) => Array.isArray(data[k]))) return { [LEGACY_MOD]: data };
-    return null;
-  }
-  let libFormat = null; // layout of the library file last read: 1 (Gemstones 1.14) or 2
-  async function readLibrary() {
-    try {
-      const res = await FPi().browse(fileSource(), libraryFolder());
-      const url = res?.files?.find((f) => decodeURIComponent(f).endsWith(`/${LIBRARY_FILE}`));
-      if (!url) return null;
-      const r = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store" });
-      if (!r.ok) return null;
-      const data = await r.json();
-      libFormat = data?.format === 2 ? 2 : 1;
-      return fileModules(data);
-    } catch (err) { return null; } // the folder doesn't exist yet
-  }
-  /** Save the active modules' lists to the library file; other modules' lists already in it are kept. */
-  async function saveLibrary() {
-    if (!game.user?.isGM) return false;
-    const modules = { ...((await readLibrary()) ?? {}), ...readAll() };
-    const versions = Object.fromEntries(Object.keys(modules).map((m) => [m, game.modules.get(m)?.version ?? null]));
-    const data = { format: 2, saved: new Date().toISOString(), world: game.world?.id, versions, modules };
-    // Gemstones 1.14 (before the shared lists) reads only "module" and "lists": keep a copy of its lists there.
-    if (modules[LEGACY_MOD]) Object.assign(data, { module: LEGACY_MOD, lists: modules[LEGACY_MOD] });
-    const file = new File([JSON.stringify(data, null, 1)], LIBRARY_FILE, { type: "application/json" });
-    try {
-      try { await FPi().createDirectory(fileSource(), libraryFolder(), {}); } catch (e) { /* already exists */ }
-      await FPi().upload(fileSource(), libraryFolder(), file, {}, { notify: false });
-      return true;
-    } catch (err) {
-      console.warn("AxecleftTreasure | could not save the shared treasure library", err);
-      ui.notifications.warn(t("Treasure Lists: could not save the shared library ({error}). Your lists are still saved in this world.", { error: err.message }));
-      return false;
-    }
-  }
-  /** Merge { module: { key: rows } } into the journal (adds rows only). Returns the number added. */
-  async function mergeIn(modules, { save = false } = {}) {
-    const j = await getJournal();
-    const all = readAll(j);
-    let added = 0;
-    for (const m of Object.keys(all)) {
-      for (const s of specsFor(m)) {
-        const res = mergeRows(s, all[m][s.key], modules?.[m]?.[s.key]);
-        all[m][s.key] = res.rows; added += res.added;
-      }
-    }
-    if (added) await writeLists(all, { save });
-    return added;
-  }
-  async function loadLibrary({ notify = true } = {}) {
-    const lib = await readLibrary();
-    if (!lib) { if (notify) ui.notifications.info(t("No shared treasure library yet. It is created the first time you save a list.")); return 0; }
-    const added = await mergeIn(lib);
-    if (notify) ui.notifications.info(added ? t(added === 1 ? "Treasure Lists: added {n} entry from the shared library." : "Treasure Lists: added {n} entries from the shared library.", { n: added }) : t("Treasure Lists: this world already has everything in the shared library."));
-    return added;
-  }
-  function exportLists() {
-    const data = { format: 2, saved: new Date().toISOString(), modules: readAll() };
-    const save = foundry.utils.saveDataToFile ?? globalThis.saveDataToFile;
-    save(JSON.stringify(data, null, 1), "application/json", "axecleft-treasure-lists.json");
-  }
-  async function importLists(file) {
-    const modules = fileModules(JSON.parse(await file.text()));
-    if (!modules) throw new Error(t("That file has no treasure lists in it."));
-    const added = await mergeIn(modules, { save: true });
-    return added;
-  }
-
-  /** World load (GM): make or migrate the journal, pull in the library, and save back anything the library lacks. */
-  async function startLists() {
-    if (!game.user?.isGM || !registry.lists.size) return;
-    await getJournal();
-    if (librarySync() !== "auto") return;
-    const lib = await readLibrary();
-    if (lib) {
-      const added = await mergeIn(lib);
-      if (added) ui.notifications.info(t(added === 1 ? "Treasure Lists: loaded {n} custom entry from the shared library." : "Treasure Lists: loaded {n} custom entries from the shared library.", { n: added }));
-    }
-    // Save back if the world has rows the library lacks (a first run, edits made with sync off) or the file is in the old layout
-    const all = readAll();
-    const lacks = Object.entries(all).some(([m, lists]) => specsFor(m).some((s) => {
-      const have = new Set((lib?.[m]?.[s.key] ?? []).map((r) => normalizeRow(s, r)).filter(Boolean).map(rowKey));
-      return (lists[s.key] ?? []).some((r) => !have.has(rowKey(r)));
-    }));
-    if (lacks || (lib && libFormat !== 2 && countRows(all))) await saveLibrary();
-  }
-  let saveTimer = null, rescanTimer = null;
-  function onListPage(page, userId) {
-    const j = page?.parent;
-    if (!j || !(j.flags?.world?.[J_FLAG] || j.flags?.[LEGACY_MOD]?.lists)) return;
-    Hooks.callAll("axecleftTreasure.listsChanged");
-    corrIndex = null;
-    if (game.user?.isGM && (pageId(page) === `${CORR_MOD}|prices` || /price corrections/i.test(page?.name ?? ""))) { clearTimeout(rescanTimer); rescanTimer = setTimeout(() => scanCompendiums(), 1500); }
-    api.refresh();
-    if (suppressSave || userId !== game.user?.id || !game.user?.isGM || librarySync() !== "auto") return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveLibrary(), 1500);
   }
 
   /* ---- the Lists tab ---- */
@@ -3082,7 +2738,7 @@ const AXECLEFT_TREASURE_HOST = (() => {
     // Version 9: extra source kinds, price corrections, generation settings
     registerSourceKind, sourceKinds, kindSources, setKindSources, kindItems, kindStats,
     registerPriceCorrections, priceCorrections, correctionFor, correctedPrice, applyPriceCorrection, priceCheck, exportPriceCheck,
-    generation, saveGeneration, resetGeneration, genChance, GEN_DEFAULTS, GEN_CATS,
+    generation, saveGeneration, resetGeneration, genChance, rareSpellRoll, GEN_DEFAULTS, GEN_CATS,
     // Version 9.96: cursed items (SRD tables); curse({ name, data, summary }, category, ctx, { force: "random" | type }) for the Forge and Workshop
     curse: maybeCurse, rollCurse, curseData, curseChance, curseSettings, CURSE_LABELS, CURSE_TYPES: ["delusion", "reversed", "intermittent", "requirement", "drawback", "different", "specific"],
     curseBuffData, allCurseBuffs, buildCurseCompendium, curseField, curseEntries, curseCategoryOf, curseRows, parsePenalties, builtinCurseRows, _onItemSheetCurse: onItemSheetCurse, _onItemUpdateCurse: onItemUpdateCurse, _onItemDeleteCurse: onItemDeleteCurse,
@@ -3098,7 +2754,7 @@ const AXECLEFT_TREASURE_HOST = (() => {
     get LISTS() { return activeLists(); },
     lists: { getJournal, findJournal, readAll, readModule, addRow, removeRow, writeLists, saveLibrary, loadLibrary, readLibrary, exportLists, importLists,
       libraryPath, librarySync, parseTable, tableHtml, normalizeRow, mergeRows, fileModules },
-    _startLists: startLists, _onListPage: onListPage,
+    _startLists: startLists, _onListPage: onListPage, _onListsChanged: onListsChanged,
     rollDice,
     refresh() { if (APP?.rendered) APP.render(); },
     refreshSize() { if (APP?.rendered) APP._onRender?.({}, {}); },
@@ -3138,11 +2794,9 @@ const AXECLEFT_TREASURE_HOST = (() => {
         format: (f, r) => (f === "table" ? t(CURSE_TABLES.find(([k]) => k === r.table)?.[1] ?? r.table) : f === "kinds" ? (r.kinds?.length ? r.kinds.map((k) => t(CURSE_KINDS.find(([x]) => x === k)?.[1] ?? k)).join(", ") : t("any")) : undefined),
         builtin: () => builtinCurseRows(),
       });
-      // Shared lists: build or migrate the journal and sync the library once the world is ready; save after the GM edits a list page.
-      Hooks.once("ready", async () => { try { await globalThis.AxecleftTreasure._startLists(); } catch (err) { console.error("AxecleftTreasure | Treasure Lists start-up failed", err); } });
-      for (const h of ["createJournalEntryPage", "updateJournalEntryPage", "deleteJournalEntryPage"]) {
-        Hooks.on(h, (page, ...rest) => globalThis.AxecleftTreasure._onListPage(page, rest[rest.length - 1]));
-      }
+      // Shared lists (9.998): Axecleft's Tools runs the journal and the library; the generator follows its changes.
+      globalThis.AxecleftTools?.lists?.setTitle?.(CORR_MOD, "Treasure Generator");
+      Hooks.on("axecleftLists.changed", (page) => globalThis.AxecleftTreasure._onListsChanged?.(page));
       try {
         const ns = coinNamespace ?? "world";
         if (!game.settings.settings?.has?.(`${ns}.${SOURCES_KEY}`)) game.settings.register(ns, SOURCES_KEY, { scope: "world", config: false, type: Object, default: { mode: "auto", packs: [] } });

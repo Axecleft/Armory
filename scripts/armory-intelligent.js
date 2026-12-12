@@ -17,7 +17,7 @@ const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").
 const d100 = () => 1 + Math.floor(Math.random() * 100);
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
 // Text in the world's language (Axecleft's Tools 8.2 language files), else the English
-const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
+const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d, import.meta.url) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
 const num = (n) => { const l = globalThis.AxecleftTools?.i18n?.lang; return Number(n).toLocaleString(l && l !== "en" ? l : "en-US"); };
 const gp = (n) => t("{n} gp", { n: num(Math.round(n * 100) / 100) });
 /** A result of D35E's Intelligent Item Tables in the world's language (D35E's tables are English; their lines are in the language file). */

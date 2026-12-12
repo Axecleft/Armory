@@ -6,7 +6,7 @@
  */
 
 /** Text in the world's language (Axecleft's Tools 8.2 language files: lang/<code>.json), else the English. {placeholders} are filled from data. */
-export const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
+export const t = (s, d) => globalThis.AxecleftTools?.t?.(s, d, import.meta.url) ?? (d ? String(s).replace(/\{(\w+)\}/g, (m, k) => d[k] ?? m) : String(s));
 /** A number in the world's language format. */
 export const num = (n) => { const l = globalThis.AxecleftTools?.i18n?.lang; return Number(n).toLocaleString(l && l !== "en" ? l : "en-US"); };
 /** 1st, 2nd, 3rd, 4th… in the world's language. */
@@ -16,7 +16,12 @@ export const ord = (n) => t(n === 1 ? "{n}st" : n === 2 ? "{n}nd" : n === 3 ? "{
 export const W = (en, text = null) => globalThis.AxecleftTools?.word?.(en, { text }) ?? (text ?? en);
 export const N = (p, s = {}, o = {}) => globalThis.AxecleftTools?.compose?.(p, s, o) ?? String(p).replace(/\[([^\]]*)\]/g, (m, g) => ([...g.matchAll(/\{(\w+)[^}]*\}/g)].every(([, k]) => s[k] !== undefined && s[k] !== "" && !(Array.isArray(s[k]) && !s[k].length)) ? g : "")).replace(/\{(\w+)[^}]*\}/g, (m, k) => [s[k] ?? ""].flat().map((x) => x?.text ?? x).join(" ")).replace(/\s{2,}/g, " ").trim();
 /** Is there a translation for this English text? (Words then come from the language file rather than from Babele.) */
-export const hasT = (s) => !!globalThis.AxecleftTools?.i18n?.dict?.[s];
+// The Armory's file and the suite's main modules' (they share the treasure windows); not a word another module (A&M: "Dread",
+// "Ranged") translates for a meaning of its own.
+const MAIN = ["axeclefts-armory", "axeclefts-curios", "axecleft-gemstones", "traps-and-poisons"];
+export const hasT = (s) => { const by = globalThis.AxecleftTools?.i18n?.byMod; return by ? MAIN.some((m) => !!by[m]?.[s]) : !!globalThis.AxecleftTools?.i18n?.dict?.[s]; };
+/** The Armory's own language file's text for this English, else null (another module's word for it isn't taken). */
+export const ownT = (s) => globalThis.AxecleftTools?.i18n?.byMod?.["axeclefts-armory"]?.[s] || null;
 /** "1,500 gp" in the world's language. */
 export const gp = (n) => t("{n} gp", { n: num(Math.round((Number(n) || 0) * 100) / 100) });
 

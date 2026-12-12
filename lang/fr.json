@@ -1379,7 +1379,7 @@
  "Magically warded": "Protégé par magie",
  "shoplifting: Spot +10 (alarm wards on the stock)": "vol à l'étalage : Détection +10 (sorts d'alarme sur la marchandise)",
  "The merchant's stats, skills and attacks on D35E's sheet (the shop stays its sheet)": "Caractéristiques, compétences et attaques du marchand sur sa feuille D35E (la boutique reste sa feuille par défaut)",
- "Character sheet": "Fuille de personnage",
+ "Character sheet": "Feuille de personnage",
  "No other sheet is registered for this actor.": "Aucune autre feuille n'est recensée pour cet acteur.",
  "Sheet": "Feuille",
  "Choose a character.": "Choisissez un personnage.",
@@ -2153,6 +2153,8 @@
  "How each tool works, in your web browser.": "Comment fonctionne chaque outil, dans votre navigateur.",
  "Thanks for using Axecleft's Tool Suite! Come and say hello, ask for help or suggest an idea on Discord; Patreon keeps the modules free.": "Merci d'utiliser la suite d'outils d'Axecleft ! Venez dire bonjour, demander de l'aide ou proposer des idées sur Discord ; Patreon conserve la gratuté des modules.",
  "Active in this world:": "Actifs dans ce monde :",
+ "Up to date": "À jour",
+ "Update available: {version}": "Mise à jour disponible : {version}",
  "Show this when Foundry starts": "Afficher au démarrage de Foundry",
  "You can change this later: Configure Settings → any Axecleft module → Axecleft's Tool Suite.": "Vous pourrez le changer plus tard : Configurer les paramètres → n'importe quel module d'Axecleft → Suite d'outils d'Axecleft.",
  "Axecleft's Tool Suite": "Suite d'outils d'Axecleft",
@@ -2231,5 +2233,8 @@
  "Look sets its color.": "Aspect choisit la couleur de cette lumière.",
  "Make it intelligent (SRD: caster level 15; it takes your alignment; its mind and powers are rolled when the GM approves, and their price is added)": "Rendre l'objet intelligent (SRD : NLS 15 ; il prend l'alignement du créateur ; ses caractéristiques mentales et ses pouvoirs sont tirés quand le MJ approuve, et les prix et coûts sont adaptés en conséquence)",
  "Shown for ammunition.": "Affiché pour les munitions.",
- "Shown with D35E 3.1 or later (which has intelligent items).": "Affiché pour D35E 3.1 ou plus (support des objets intelligents)."
+ "Shown with D35E 3.1 or later (which has intelligent items).": "Affiché pour D35E 3.1 ou plus (support des objets intelligents).",
+ "Add a row to the table. Rows without a name are ignored.": "Ajoutez une ligne au tableau. Les lignes sans nom sont ignorées.",
+ "Edit the tables on the other pages like any journal table.": "Modifiez les tableaux des autres pages comme n'importe quel tableau de journal.",
+ "Only a GM can open the lists journal.": "Seul un MJ peut ouvrir le journal des listes."
 }

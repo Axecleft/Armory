@@ -27,7 +27,7 @@ const normName = (s) => String(s ?? "").toLowerCase().replace(/[’']/g, "'").re
  * ("d'ingestion corporelle (adj)" → "Ingestion corporelle"; "dissipateur/dissipatrice/…" → "Dissipatrice", as D35E's "Dansante"), else English.
  */
 const ownTitle = (k) => {
-  const en = abilityTitle(k), tr = t(en);
+  const en = abilityTitle(k), tr = D.ownT(en) ?? t(en);
   if (tr && tr !== en) return tr;
   const A = globalThis.AxecleftTools;
   if (!A?.word || game.i18n?.lang === "en") return en;
@@ -115,7 +115,10 @@ export class ArmoryForge {
     const epic = T()?.rules?.()?.epic === true;      // the shared Epic items switch
     const ok = (o) => (!o.psionic || psi) && (!o.epic || epic);
     // In a translated world: the enhancement's translated name; the English one added when D35E's item covers several grades ("Défense (Light Fortification)")
+    // The Armory's language file first ("Light Fortification": "Défense légère"), so a translator can override Babele's names
     const label = (k, o) => {
+      const mine = D.ownT(abilityTitle(k));
+      if (mine) return mine;
       const en = o.d35e ?? k, shown = this.shownAb?.get(normName(en));
       return !shown ? ownTitle(k) : normName(en) === normName(k) ? shown : `${shown} (${abilityTitle(k)})`;
     };
