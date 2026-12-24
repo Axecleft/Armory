@@ -130,10 +130,16 @@ export function setAmmoAbilities(data, list) {
   const parts = [], notes = [];
   for (const { title, enh, against } of list) {
     const w = enh?.system?.weaponData ?? {};
-    const roll = String(w.damageRoll ?? "").trim();
-    const type = w.damageType || (w.damageTypeId && w.damageTypeId !== "damage-untyped" ? w.damageTypeId.replace(/^(energy|damage)-/, "") : "");
-    if (roll && !w.optionalDamage && !against) parts.push([roll, type, w.damageTypeId ?? "", "add"]);
-    else if (roll) notes.push(`${title}: ${t(against ? "+{roll}{type} damage against {foes}" : "+{roll}{type} damage", { roll, type: type ? ` ${type.toLowerCase()}` : "", foes: against ? t(against) : "" })}${Number(w.attackRoll) ? t(" and +{n} on attacks", { n: w.attackRoll }) : ""} ${t("(add it when it applies)")}`);
+    // D35E 3.2: Bane, Holy, Unholy, Axiomatic and Anarchic keep their extra damage in a conditional target bonus
+    // (system.targetBonus { formula, increase, type }), not in weaponData; it only applies against some foes
+    const tb = enh?.system?.targetBonus?.mode === "gm" ? enh.system.targetBonus : null;
+    const inc = Number(tb?.increase) || 0;
+    const dmgId = w.damageTypeId && w.damageTypeId !== "damage-untyped" ? w.damageTypeId : tb?.type && tb.type !== "damage-untyped" ? tb.type : "";
+    const roll = [String(w.damageRoll ?? "").trim() || String(tb?.formula ?? "").trim(), !String(w.damageRoll ?? "").trim() && inc ? String(inc) : ""].filter(Boolean).join("+");
+    const attackBonus = Number(w.attackRoll) || inc;
+    const type = w.damageType || (dmgId ? dmgId.replace(/^(energy|damage)-/, "") : "");
+    if (roll && !w.optionalDamage && !against && !tb) parts.push([roll, type, w.damageTypeId ?? "", "add"]);
+    else if (roll) notes.push(`${title}: ${t(against ? "+{roll}{type} damage against {foes}" : "+{roll}{type} damage", { roll, type: type ? ` ${type.toLowerCase()}` : "", foes: against ? t(against) : "" })}${attackBonus ? t(" and +{n} on attacks", { n: attackBonus }) : ""} ${t("(add it when it applies)")}`);
     const note = String(enh?.system?.attackNotes ?? "").replace(/\[\[\/r ([^\]#]+)#?([^\]]*)\]\]/g, "$1 $2").replace(/\[\[([^\]]+)\]\]/g, "$1").trim();
     if (note) notes.push(`${title}: ${note}`);
   }
@@ -155,7 +161,10 @@ export function evalFormula(formula, vars) {
 export function enhancementCopy(enhDoc, level) {
   const d = typeof enhDoc?.toObject === "function" ? enhDoc.toObject() : foundry.utils.deepClone(enhDoc);
   const s = d.system ?? (d.system = {});
-  s.enh = level;
+  // D35E adds an ability's enh to the item's enhancement bonus unless it's a level (enhIsLevel), so only the base +N
+  // enhancement (its formula uses @enhancement) and level-type abilities take the level; Keen, Holy, the Banes… keep theirs (0)
+  const takesLevel = !!s.enhIsLevel || /@enhancement/.test(String(s.enhIncreaseFormula ?? ""));
+  s.enh = takesLevel ? level : Number(s.enh) || 0;
   const inc = evalFormula(s.enhIncreaseFormula, { enhancement: level });
   if (inc !== null) s.enhIncrease = inc;
   const price = evalFormula(s.priceFormula, { enhancement: level, enhIncrease: s.enhIncrease ?? 0 });

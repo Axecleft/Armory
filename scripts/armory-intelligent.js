@@ -190,6 +190,9 @@ export class ArmoryIntelligence {
     // Languages: Common plus one per point of Intelligence bonus
     const extra = Math.max(0, mod(scores.int));
     const languages = extra ? t("Common and {n} more (the GM's choice)", { n: extra }) : t("Common");
+    // D35E 3.1.3+ keeps an intelligent item's languages as tags, as the actor's Languages trait: { value: [keys], custom: "text" }
+    const tagLanguages = !!globalThis.foundry?.utils?.isNewerVersion && !foundry.utils.isNewerVersion("3.1.3", game.system?.version ?? "0");
+    const languagesField = tagLanguages ? { value: ["common"], custom: extra ? t("{n} more (the GM's choice)", { n: extra }) : "" } : languages;
     const senses = [];
     if (c.vision) senses.push(t("{n} ft. vision and hearing", { n: c.vision }));
     if (c.darkvision) senses.push(t("{n} ft. darkvision and hearing", { n: c.darkvision }));
@@ -198,7 +201,7 @@ export class ArmoryIntelligence {
     const intelligent = {
       enabled: true, alignment: align, ...scores,
       empathy: !!c.empathy, speech: !!c.speech, telepathy: !!c.telepathy, readLanguages: !!c.readLanguages, readMagic: !!c.readMagic,
-      languages, visionRange: Number(c.vision) || 0, sensesText: senses.join("; "),
+      languages: languagesField, visionRange: Number(c.vision) || 0, sensesText: senses.join("; "),
       senses: { lowLight: false, lowLightMultiplier: 2, blindsight: 0, darkvision: Number(c.darkvision) || 0, tremorsense: 0, truesight: 0 },
       powers, skills: [], hasSpecialPurpose: !!purposeRow, specialPurpose: purposeText, dedicatedPower: dedicated ? tx(dedicated.row.text) : "",
       personality: "", egoOverride: null,

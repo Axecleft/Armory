@@ -1,5 +1,14 @@
 # Axecleft's Armory — changelog
 
+## 1.14.9.41
+
+- **Money changers** (Merchant Generator 7.99, shop sheet 1.44; suggested by Seph): a merchant can change coins for the players: any currency it takes, at its own rate, less a fee, set in its sheet's GM settings. The new **Money changer** shop type has no stock and only changes money (5% fee; it never runs out of coins).
+- **Shop name** (Merchant Generator 7.99; suggested by Seph): the Merchant tab has a Shop name field beside Name. Leave it blank for a random name that fits the shop; the dice button rolls both.
+- Shop sheet 1.43: the Pick a pocket and haggling buttons show the Trading as character's skill bonus (Sleight of Hand, Diplomacy, Intimidate, Bluff).
+- **Fixed: special abilities added to the enhancement bonus.** The Armory gave each special ability D35E's *enh* value of its level, and D35E adds that to the item's enhancement bonus unless the ability is a level. So a +1 holy longsword attacked as +3, a +1 bane holy keen one as +5, and armor and shields got the same extra AC (71 abilities: Keen, Holy, Unholy, Axiomatic, Anarchic, the Banes, the bursts, Speed, the energy resistances…). Prices were always right. New items are correct, and a **one-time repair** fixes the ones already made: the first time a GM loads a world with this version, it sets those abilities back on every Armory item (Items directory, actors, unlinked tokens, the world's compendiums and modules' Item compendiums, unlocking a locked one for the repair), puts each item's bonus back to its +N, fixes the attacks D35E made from those weapons, whispers the GM a list of what changed, and turns itself off (Configure Settings → Axecleft's Armory → **Repair special ability bonuses**; turn it on to run it again). D35E's own compendiums are never touched.
+- D35E 3.2.0: **ammunition** with Bane, Holy, Unholy, Axiomatic or Anarchic shows its extra damage in the attack note again (3.2.0 moved it to a conditional target bonus). Weapons get D35E's own per-target bonus from the ability.
+- D35E 3.1.3 and later: an **intelligent item's languages** are written as D35E's language tags (Common, plus "n more (the GM's choice)").
+
 ## 1.14.9.39
 
 - French: Gilgalad's corrections to the translation file.

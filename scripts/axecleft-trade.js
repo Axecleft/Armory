@@ -21,14 +21,15 @@
  * Saved on the actor: flags.world.axecleftShop = { mode: "merchant" | "loot" | "storage", sell, buy (percent), tradeSell,
  *   tradeBuy (percent for trade goods; empty: the world's house rule), haggle (bool), skills: { dip, int, blf } (haggling
  *   skills), haggles: { <actor id>: { pct, total, name, skill } }, chat: "public" | "gm" | "none", steal (bool),
- *   security: [keys], locked: { <actor id>: name } (lock-outs), and for loot and storage (lootOf): split (bool),
+ *   security: [keys], locked: { <actor id>: name } (lock-outs), exchange: { on, only (a money changer: no stock), unlimited
+ *   (never runs out of coins), fee (percent), rows: [{ key ("std" or a custom currency's group), takes, rate (percent), pays }] }, and for loot and storage (lootOf): split (bool),
  *   opened (bool), lock: { locked, quality, dc, arcane, key, box, hardness, hp, breakDc, broken }, trap: { armed, actor,
  *   name, searchDc, disableDc, save, saveDc, damage, half, poison, found: [actor ids] }, log: [{ t, text, secret }] }
  * and on its items: flags.world.axecleftHidden (not shown to players).
  * The Merchant Generator's saved settings (flags.world.axecleftMerchant) and D35E's loot sheet flags are read as a
  * fallback, so merchants made before this sheet work as they are.
  */
-const AXECLEFT_TRADE_VERSION = 1.42; // 1.42: the Actors sidebar's right-click entries (Make it a loot container, Make it party storage) in the world's language (Axecleft's Tools 9.8); 1.41: on the shop's Buy list the price, the shoplift and basket icons and the Buy button sit on one line, centered; the GM's controls too; buttons don't wrap their text (Character sheet); texts translated from this module's own language file first; 1.40: a merchant can take only one of D35E's custom currencies (Coins it takes, in the GM settings): prices in whole coins of it, paid and received in it (suggested by Seph); 1.39: the open GM settings scroll in their own box, so the item list stays in reach in a short window; 1.38: Shift+click on the basket's cart or − asks how many to add or take off (a stack of arrows or bolts in one go); 1.37: the shop sheet registers on Foundry v11 (its Actors and TextEditor aren't properties of globalThis), so merchants open on it; 1.36: tours point at the sheet they opened, and show an example of the parts that aren't there yet (haggling, the basket, the lock, the log); 1.35: tours of the merchant, loot and party storage sheets (players and GM); 1.34: texts the language files missed (hide or show an item, a decided pickpocketing card); 1.33: the item list keeps its place when the sheet is redrawn (opening a description, adding to the basket, a trade); 1.32: an item's description pops up when the pointer rests on its name, and stays open under it when clicked (the unidentified one for an unidentified item); 1.31: a merchant's log (sales, purchases, haggling, pickpocketing, shoplifting, lock-outs) on the GM settings; a basket to buy several things at once; 1.3: Loot and Party storage sheets (take, put in, split coins, sneak things out), locks (keys, Open Lock, force, break, knock) and traps (simple, or a Traps module trap actor); D35E "valuable" items; 1.24: long buttons on the GM's pickpocketing card wrap instead of being cut off; 1.23: the GM opens the merchant's character sheet (D35E's NPC sheet: stats, skills, attacks) from the shop sheet; 1.22: the item list on the parchment too (Foundry's dark table rows made the items look greyed out); 1.21: a shop's security (guards, wards, locked goods…) changes the DCs and its Spot; 1.2: pickpocketing and shoplifting (the GM decides each one on a card in chat: time-outs, lock-outs, the target's reaction); the sheet on D35E's parchment; 1.13: 1.13: a haggle that goes against the buyer reads "worse prices" (not "-5% better"); 1.12: stock shows (D35E marks loose items with container "none"); players can use the sheet's tabs and buttons (Foundry disabled them on a sheet they don't own); the window's title is the merchant's name; 1.1: trade goods at their own sell and buy % (world house rule, or per shop); haggling with Diplomacy, Intimidate or Bluff
+const AXECLEFT_TRADE_VERSION = 1.44; // 1.44: money changing: a merchant can exchange coins (any currency it takes, at its own rate, less a fee), and a money changer only exchanges coins (suggested by Seph); 1.43: the Pick a pocket and haggling buttons show the Trading as character's skill bonus (Sleight of Hand, Diplomacy, Intimidate, Bluff); no DC; 1.42: the Actors sidebar's right-click entries (Make it a loot container, Make it party storage) in the world's language (Axecleft's Tools 9.8); 1.41: on the shop's Buy list the price, the shoplift and basket icons and the Buy button sit on one line, centered; the GM's controls too; buttons don't wrap their text (Character sheet); texts translated from this module's own language file first; 1.40: a merchant can take only one of D35E's custom currencies (Coins it takes, in the GM settings): prices in whole coins of it, paid and received in it (suggested by Seph); 1.39: the open GM settings scroll in their own box, so the item list stays in reach in a short window; 1.38: Shift+click on the basket's cart or − asks how many to add or take off (a stack of arrows or bolts in one go); 1.37: the shop sheet registers on Foundry v11 (its Actors and TextEditor aren't properties of globalThis), so merchants open on it; 1.36: tours point at the sheet they opened, and show an example of the parts that aren't there yet (haggling, the basket, the lock, the log); 1.35: tours of the merchant, loot and party storage sheets (players and GM); 1.34: texts the language files missed (hide or show an item, a decided pickpocketing card); 1.33: the item list keeps its place when the sheet is redrawn (opening a description, adding to the basket, a trade); 1.32: an item's description pops up when the pointer rests on its name, and stays open under it when clicked (the unidentified one for an unidentified item); 1.31: a merchant's log (sales, purchases, haggling, pickpocketing, shoplifting, lock-outs) on the GM settings; a basket to buy several things at once; 1.3: Loot and Party storage sheets (take, put in, split coins, sneak things out), locks (keys, Open Lock, force, break, knock) and traps (simple, or a Traps module trap actor); D35E "valuable" items; 1.24: long buttons on the GM's pickpocketing card wrap instead of being cut off; 1.23: the GM opens the merchant's character sheet (D35E's NPC sheet: stats, skills, attacks) from the shop sheet; 1.22: the item list on the parchment too (Foundry's dark table rows made the items look greyed out); 1.21: a shop's security (guards, wards, locked goods…) changes the DCs and its Spot; 1.2: pickpocketing and shoplifting (the GM decides each one on a card in chat: time-outs, lock-outs, the target's reaction); the sheet on D35E's parchment; 1.13: 1.13: a haggle that goes against the buyer reads "worse prices" (not "-5% better"); 1.12: stock shows (D35E marks loose items with container "none"); players can use the sheet's tabs and buttons (Foundry disabled them on a sheet they don't own); the window's title is the merchant's name; 1.1: trade goods at their own sell and buy % (world house rule, or per shop); haggling with Diplomacy, Intimidate or Bluff
 const AXECLEFT_TRADE_HOST = (() => {
   try { return decodeURIComponent(new URL(import.meta.url).pathname).match(/\/modules\/([^/]+)\//)?.[1] ?? null; } catch (e) { return null; }
 })();
@@ -84,6 +85,8 @@ const AXECLEFT_TRADE_HOST = (() => {
       shopName: gen.shop ?? "",
       // 1.40: "" any coins, "std" the standard coins only, else the group (D35E's Group (Currency) Name) of the custom coins the shop takes and pays with
       coins: String(own.coins ?? gen.coins ?? ""),
+      // 1.44: money changing
+      exchange: (() => { const x = own.exchange ?? {}; return { on: !!x.on || !!x.only, only: !!x.only, unlimited: !!x.unlimited, fee: pct(x.fee, 5), rows: Array.isArray(x.rows) ? x.rows : [] }; })(),
     };
   }
 
@@ -186,6 +189,74 @@ const AXECLEFT_TRADE_HOST = (() => {
     for (const [k, n] of Object.entries(paid.std ?? {})) if (n) { const p = `system.${purse}.${k}`; upd[p] = (upd[p] ?? (Number(getP(actor, p)) || 0)) + n; }
     for (const [id, n] of Object.entries(paid.custom ?? {})) if (n) { const p = `system.customCurrency.${id}`; upd[p] = (upd[p] ?? (Number(getP(actor, p)) || 0)) + n; }
     return upd;
+  }
+
+  /* ------------------------------------------ */
+  /*  Money changing (1.44)                     */
+  /* ------------------------------------------ */
+
+  const groupOf = (c) => String(c.group || c.name || c.id).trim();
+  /** The currencies there are: the standard coins and each custom currency (D35E's Group (Currency) Name). */
+  const allCurrencies = () => [{ key: "std", name: t("Standard coins") }, ...currencyGroups().map((g) => ({ key: g.group, name: g.group }))];
+  /** A changer's terms for each currency: takes it (at rate %), pays out in it. Unset: takes and pays every currency at 100%. */
+  function exchangeRows(shop) {
+    const saved = new Map(shopOf(shop).exchange.rows.map((r) => [r.key, r]));
+    return allCurrencies().map((c) => {
+      const r = saved.get(c.key);
+      const rate = r && r.rate !== "" && r.rate != null && Number.isFinite(Number(r.rate)) ? Math.max(0, Number(r.rate)) : 100;
+      return { ...c, takes: r ? r.takes !== false : true, rate, pays: r ? r.pays !== false : true };
+    });
+  }
+  /** Which currency a purse path's coins belong to: "std", or a custom currency's group. */
+  function currencyOfPath(path) {
+    if (!path.startsWith("system.customCurrency.")) return "std";
+    const c = customs().find((x) => `system.customCurrency.${x.id}` === path);
+    return c ? groupOf(c) : null;
+  }
+  /** A coin's name, by its purse path ("gp", "gp (weightless)", "Minted Geld"). */
+  function pathName(path) {
+    const m = path.match(/^system\.(currency|altCurrency)\.(\w+)$/);
+    if (m) return m[1] === "altCurrency" ? t("{coin} (weightless)", { coin: coinName(m[2]) }) : coinName(m[2]);
+    const c = customs().find((x) => `system.customCurrency.${x.id}` === path);
+    return c?.name ?? path;
+  }
+  /** The coins of a currency a changer pays out with, biggest first: [{ path, value (cp), name }]. */
+  function payCoins(key) {
+    const list = key === "std" ? STD.map(([k, v]) => ({ path: `system.currency.${k}`, value: v, name: coinName(k) }))
+      : customs().filter((c) => groupOf(c) === key).map((c) => ({ path: `system.customCurrency.${c.id}`, value: Math.round(c.value * 100), name: c.name }));
+    return list.filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
+  }
+  const coinsText = (list) => list.map((x) => `${Number(x.n).toLocaleString()} ${x.name}`).join(", ");
+  /**
+   * What a changer gives for qty coins at path, paid in the currency `to`: their value, less the rate it takes them at and
+   * its fee, paid in the biggest coins of `to` that fit (what's less than its smallest coin stays with the changer).
+   * → { give, value, worth, out: [{ path, n, value, name }], paid, kept } or { err, data }.
+   */
+  function exchangeQuote(shop, actor, path, qty, to) {
+    const s = shopOf(shop).exchange, rows = exchangeRows(shop);
+    if (!s.on) return { err: /*t*/"{shop} doesn't change money.", data: { shop: shop.name } };
+    const from = rows.find((r) => r.key === currencyOfPath(path)), into = rows.find((r) => r.key === to);
+    if (!from?.takes) return { err: /*t*/"{shop} doesn't take {coin}.", data: { shop: shop.name, coin: pathName(path) } };
+    if (!into?.pays) return { err: /*t*/"{shop} doesn't pay out in {currency}.", data: { shop: shop.name, currency: into?.name ?? to } };
+    const coin = stacks(actor).find((x) => x.path === path);
+    qty = Math.floor(Number(qty) || 0);
+    if (!coin || qty < 1) return { err: /*t*/"Choose how many coins." , data: {} };
+    if (qty > coin.count) return { err: /*t*/"{name} has only {n} {coin}.", data: { name: actor.name, n: coin.count, coin: pathName(path) } };
+    const value = coin.value * qty;
+    const worth = Math.floor(value * (from.rate / 100) * (Math.max(0, 100 - s.fee) / 100));
+    const kinds = payCoins(to);
+    if (!kinds.length) return { err: /*t*/"{currency} has no coins.", data: { currency: into.name } };
+    let left = worth;
+    const out = [];
+    for (const k of kinds) {
+      let n = Math.floor(left / k.value);
+      if (!s.unlimited) n = Math.min(n, Math.max(0, Math.floor(Number(getP(shop, k.path)) || 0)) + (k.path === path ? qty : 0));
+      if (n > 0) { out.push({ ...k, n }); left -= n * k.value; }
+    }
+    // Short of coins (not just a remainder smaller than its smallest coin)
+    if (!s.unlimited && left >= kinds[kinds.length - 1].value) return { err: /*t*/"{shop} hasn't enough {currency} to pay {name}.", data: { shop: shop.name, currency: into.name, name: actor.name } };
+    if (!out.length) return { err: /*t*/"That isn't worth a single coin of {currency}.", data: { currency: into.name } };
+    return { give: { path, n: qty, name: pathName(path) }, value, worth, out, paid: worth - left, kept: left, rate: from.rate, fee: s.fee };
   }
 
   /* ------------------------------------------ */
@@ -430,6 +501,25 @@ const AXECLEFT_TRADE_HOST = (() => {
       await logLoot(shop, ok ? t("{name} haggled ({skill} {total}): prices {pct}%.", { name: buyer.name, skill: t(skill[1]), total, pct: `${final > 0 ? "−" : final < 0 ? "+" : "±"}${Math.abs(final)}` }) : t("{name} haggled ({skill} {total}): refused.", { name: buyer.name, skill: t(skill[1]), total }));
       await announce(shop, ok ? t(final > 0 ? "<b>{name}</b> haggles with {shop} ({skill}): prices {pct}% better for them." : final < 0 ? "<b>{name}</b> haggles with {shop} ({skill}): prices {pct}% worse for them." : "<b>{name}</b> haggles with {shop} ({skill}): prices unchanged.", { name: esc(buyer.name), shop: esc(shop.name), skill: esc(t(skill[1])), pct: Math.abs(final) }) : t("<b>{name}</b> haggles with {shop} ({skill}), without success.", { name: esc(buyer.name), shop: esc(shop.name), skill: esc(t(skill[1])) }));
       return ok ? { text: final > 0 ? /*t*/"The GM approved: prices {pct}% better for {name} here." : final < 0 ? /*t*/"The GM decided: prices {pct}% worse for {name} here." : /*t*/"The GM decided: prices unchanged for {name} here.", data: { pct: Math.abs(final), name: buyer.name } } : { text: /*t*/"The GM refused the haggling.", data: {} };
+    }
+    if (action === "exchange") {
+      const { shop, actor } = await parties(data, userId, "buyer");
+      const q = exchangeQuote(shop, actor, String(data.path ?? ""), data.qty, String(data.to ?? ""));
+      if (q.err) throw fail(q.err, q.data);
+      const a = {}, sh = {};
+      const at = (doc, upd, p) => (upd[p] ?? Math.max(0, Math.floor(Number(getP(doc, p)) || 0)));
+      a[q.give.path] = at(actor, a, q.give.path) - q.give.n;
+      sh[q.give.path] = at(shop, sh, q.give.path) + q.give.n;
+      for (const x of q.out) {
+        a[x.path] = at(actor, a, x.path) + x.n;
+        if (!shopOf(shop).exchange.unlimited) sh[x.path] = at(shop, sh, x.path) - x.n;
+      }
+      await actor.update(a);
+      await shop.update(sh);
+      const give = coinsText([q.give]), got = coinsText(q.out);
+      await announce(shop, t("<b>{name}</b> changes {give} for {got}.", { name: esc(actor.name), give: esc(give), got: esc(got) }));
+      await logLoot(shop, t("{name} changed {give} for {got} ({rate}%, fee {fee}%).", { name: actor.name, give, got, rate: q.rate, fee: q.fee }));
+      return { text: /*t*/"{name} changed {give} for {got}.", data: { name: actor.name, give, got } };
     }
     if (action === "steal") return stealRequest(data, userId);
     if (action === "loot") return lootRequest(data, userId);
@@ -745,6 +835,7 @@ const AXECLEFT_TRADE_HOST = (() => {
     .axecleft-shop table.ash-t td.name img { width: 26px; height: 26px; border: none; flex: 0 0 26px; }
     .axecleft-shop tr.group td { font-weight: bold; padding-top: 6px; opacity: 0.85; border-top: none; }
     .axecleft-shop tr.hidden-item { opacity: 0.5; } .axecleft-shop .muted { opacity: 0.7; } .axecleft-shop .warn { color: var(--color-level-warning, #c08a00); }
+    .axecleft-shop .ash-bonus { font-weight: bold; opacity: 0.8; }
     .axecleft-shop button.ash-act { width: auto; padding: 1px 10px; line-height: 1.6; margin: 0; white-space: nowrap; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; vertical-align: middle; }
     .axecleft-shop .ash-acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap; vertical-align: middle; }
     .axecleft-shop .ash-acts a.ash-ctl { display: inline-flex; align-items: center; line-height: 1; }
@@ -840,24 +931,28 @@ const AXECLEFT_TRADE_HOST = (() => {
     const limited = !gm && !shop.testUserPermission(game.user, OWN().LIMITED);
     const head = `<header class="ash-head"><img src="${esc(shop.img)}" alt="">
       ${gm ? `<button type="button" class="ash-act" data-ash="charsheet" style="order:9;margin-left:auto;align-self:flex-start" title="${H("The merchant's stats, skills and attacks on D35E's sheet (the shop stays its sheet)")}"><i class="fas fa-user"></i> ${H("Character sheet")}</button>` : ""}
-      <div><h2>${esc(shop.name)}</h2><div class="sub">${s.shopName && !shop.name.includes(s.shopName) ? `${esc(s.shopName)} · ` : ""}${H("Sells at {sell}%, buys at {buy}%", { sell: s.sell, buy: s.buy })}${s.haggle ? ` · ${H("haggles")}` : ""}${ownCoins(shopCoins(shop)) ? ` · <b>${H("takes only {currency}", { currency: shopCoins(shop).name })}</b>` : shopCoins(shop)?.std ? ` · ${H("standard coins only")}` : ""}</div></div></header>`;
+      <div><h2>${esc(shop.name)}</h2><div class="sub">${s.shopName && !shop.name.includes(s.shopName) ? `${esc(s.shopName)} · ` : ""}${s.exchange.only ? H("Money changer, fee {fee}%", { fee: s.exchange.fee }) : H("Sells at {sell}%, buys at {buy}%", { sell: s.sell, buy: s.buy })}${s.exchange.on && !s.exchange.only ? ` · ${H("changes money")}` : ""}${s.haggle ? ` · ${H("haggles")}` : ""}${ownCoins(shopCoins(shop)) ? ` · <b>${H("takes only {currency}", { currency: shopCoins(shop).name })}</b>` : shopCoins(shop)?.std ? ` · ${H("standard coins only")}` : ""}</div></div></header>`;
     if (limited) return `${STYLE}${skin()}<div class="ash">${head}<div class="ash-closed">${H("This shop isn't open to you.")}</div></div>`;
     const hag = buyer ? s.haggles?.[buyer.id] : null;
     const locked = !!(buyer && s.locked[buyer.id]);
     const steal = s.steal && theftOn() && buyer && !locked && !playerOwned(shop);
     sheet._ashLocked = locked && !gm; sheet._ashSteal = steal;
+    const bonus = (k) => buyer ? ` <span class="ash-bonus">${signed(Number(getP(buyer, `system.skills.${k}.mod`)) || 0)}</span>` : "";
     const who = `<div class="ash-who"><b>${H("Trading as")}</b>
       ${chars.length ? `<select data-ash="buyer">${chars.map((a) => `<option value="${a.id}"${a.id === st.buyer ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select>` : `<span class="warn">${H("You have no character to trade with.")}</span>`}
       ${locked ? `<span class="warn"><i class="fas fa-lock"></i> ${H("{shop} won't deal with {name}.", { shop: shop.name, name: buyer.name })}</span>` : ""}
-      ${steal ? `<button type="button" class="ash-act" data-ash="pickpocket" title="${H("Sleight of Hand; the GM decides")}"><i class="fas fa-hand-sparkles"></i> ${H("Pick a pocket")}</button>` : demoOn(sheet) ? `<span class="ash-demo"><button type="button" class="ash-act" data-ash="pickpocket" disabled><i class="fas fa-hand-sparkles"></i> ${H("Pick a pocket")}</button>${demoTag()}</span>` : ""}
-      ${s.haggle && buyer && !locked ? (hag ? `<span class="muted">${hag.refused ? H("Haggled without success.") : (hag.pct > 0 ? H("Haggled: prices {pct}% better.", { pct: hag.pct }) : hag.pct < 0 ? H("Haggled: prices {pct}% worse.", { pct: -hag.pct }) : H("Haggled: prices unchanged."))}</span>`
-        : HAGGLE_SKILLS.filter(([k]) => s.skills[k]).map(([k, label, icon]) => `<button type="button" class="ash-act" data-ash="haggle" data-skill="${k}" title="${H("Haggle: roll {skill}; the GM decides", { skill: t(label) })}"><i class="fas ${icon}"></i> ${H(label)}</button>`).join(""))
+      ${steal ? `<button type="button" class="ash-act" data-ash="pickpocket" title="${H("Sleight of Hand; the GM decides")}"><i class="fas fa-hand-sparkles"></i> ${H("Pick a pocket")}${bonus("slt")}</button>` : demoOn(sheet) ? `<span class="ash-demo"><button type="button" class="ash-act" data-ash="pickpocket" disabled><i class="fas fa-hand-sparkles"></i> ${H("Pick a pocket")}</button>${demoTag()}</span>` : ""}
+      ${s.haggle && !s.exchange.only && buyer && !locked ? (hag ? `<span class="muted">${hag.refused ? H("Haggled without success.") : (hag.pct > 0 ? H("Haggled: prices {pct}% better.", { pct: hag.pct }) : hag.pct < 0 ? H("Haggled: prices {pct}% worse.", { pct: -hag.pct }) : H("Haggled: prices unchanged."))}</span>`
+        : HAGGLE_SKILLS.filter(([k]) => s.skills[k]).map(([k, label, icon]) => `<button type="button" class="ash-act" data-ash="haggle" data-skill="${k}" title="${H("Haggle: roll {skill}; the GM decides", { skill: t(label) })}"><i class="fas ${icon}"></i> ${H(label)}${bonus(k)}</button>`).join(""))
         : demoOn(sheet) ? `<span class="ash-demo">${HAGGLE_SKILLS.map(([k, label, icon]) => `<button type="button" class="ash-act" data-ash="haggle" data-skill="${k}" disabled><i class="fas ${icon}"></i> ${H(label)}</button>`).join("")}${demoTag()}</span>` : ""}
       ${buyer ? `<span class="purse">${H("Purse")}: <b>${esc(purseText(buyer, shop))}</b></span>` : ""}</div>`;
-    const tabs = `<nav class="ash-tabs"><button type="button" data-ash-tab="buy" class="${st.tab === "buy" ? "active" : ""}"><i class="fas fa-store"></i> ${H("Buy")}</button>
-      <button type="button" data-ash-tab="sell" class="${st.tab === "sell" ? "active" : ""}"><i class="fas fa-hand-holding-dollar"></i> ${H("Sell")}</button></nav>`;
+    const X = s.exchange;
+    if (X.only) st.tab = "exchange"; else if (st.tab === "exchange" && !X.on) st.tab = "buy";
+    const xTab = X.on ? `<button type="button" data-ash-tab="exchange" class="${st.tab === "exchange" ? "active" : ""}"><i class="fas fa-coins"></i> ${H("Exchange")}</button>` : "";
+    const tabs = X.only ? `<nav class="ash-tabs">${xTab}</nav>` : `<nav class="ash-tabs"><button type="button" data-ash-tab="buy" class="${st.tab === "buy" ? "active" : ""}"><i class="fas fa-store"></i> ${H("Buy")}</button>
+      <button type="button" data-ash-tab="sell" class="${st.tab === "sell" ? "active" : ""}"><i class="fas fa-hand-holding-dollar"></i> ${H("Sell")}</button>${xTab}</nav>`;
     st.cart ??= {};
-    const list = st.tab === "sell" ? sellHTML(shop, sheet._ashLocked ? null : buyer) : buyHTML(shop, sheet._ashLocked ? null : buyer, steal, st.cart);
+    const list = st.tab === "exchange" ? exchangeHTML(shop, sheet._ashLocked ? null : buyer, st) : st.tab === "sell" ? sellHTML(shop, sheet._ashLocked ? null : buyer) : buyHTML(shop, sheet._ashLocked ? null : buyer, steal, st.cart);
     let basket = st.tab === "buy" && !sheet._ashLocked ? basketHTML(shop, buyer, st) : "";
     if (!basket && demoOn(sheet) && st.tab === "buy") {
       const first = stockOf(shop)[0];
@@ -920,6 +1015,46 @@ const AXECLEFT_TRADE_HOST = (() => {
     return `<table class="ash-t"><tr><th>${H("{name}'s items", { name: seller.name })}</th><th class="n">${H("Qty")}</th><th class="n">${H("Offer each")}</th><th></th><th></th></tr>${rowsByGroup(items, row)}</table>`;
   }
 
+  /** 1.44: the Exchange tab: which coins to hand over, how many, what to be paid in, and what that comes to. */
+  function exchangeHTML(shop, actor, st) {
+    if (!actor) return `<p class="muted" style="padding:1em">${H("Choose a character to change money for.")}</p>`;
+    const rows = exchangeRows(shop), X = shopOf(shop).exchange;
+    const takes = new Map(rows.filter((r) => r.takes).map((r) => [r.key, r]));
+    const mine = stacks(actor).filter((x) => x.count > 0 && takes.has(currencyOfPath(x.path))).sort((a, b) => b.value - a.value || a.order - b.order);
+    const pays = rows.filter((r) => r.pays && payCoins(r.key).length);
+    const terms = `<p class="muted" style="margin:4px 0">${H("Takes")}: ${[...takes.values()].map((r) => `${esc(r.name)} ${r.rate === 100 ? "" : `(${r.rate}%)`}`).join(", ") || "—"} · ${H("Pays in")}: ${pays.map((r) => esc(r.name)).join(", ") || "—"} · ${H("Fee {fee}%", { fee: X.fee })}</p>`;
+    if (!mine.length) return `${terms}<p class="muted" style="padding:1em">${H("{name} has no coins this changer takes.", { name: actor.name })}</p>`;
+    if (!mine.some((x) => x.path === st.xFrom)) st.xFrom = mine[0].path;
+    if (!pays.some((r) => r.key === st.xTo)) st.xTo = pays.find((r) => r.key !== currencyOfPath(st.xFrom))?.key ?? pays[0]?.key ?? "";
+    const have = mine.find((x) => x.path === st.xFrom);
+    st.xQty = Math.max(1, Math.min(have.count, Math.floor(Number(st.xQty) || have.count)));
+    const q = pays.length ? exchangeQuote(shop, actor, st.xFrom, st.xQty, st.xTo) : { err: /*t*/"{shop} doesn't pay out in any currency.", data: { shop: shop.name } };
+    const result = q.err ? `<span class="warn">${H(q.err, q.data)}</span>`
+      : `${H("Worth {value}", { value: money(q.value) })}${q.rate !== 100 ? ` · ${H("taken at {rate}%", { rate: q.rate })}` : ""}${q.fee ? ` · ${H("less {fee}% fee", { fee: q.fee })}` : ""} → <b>${esc(coinsText(q.out))}</b>${q.kept ? ` <small class="muted">(${H("{money} kept: less than a coin", { money: money(q.kept) })})</small>` : ""}`;
+    return `${terms}<div class="ash-row" style="gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0">
+        <b>${H("Give")}</b><input type="number" data-ash-x="qty" value="${st.xQty}" min="1" max="${have.count}" style="width:6em">
+        <select data-ash-x="from">${mine.map((x) => `<option value="${esc(x.path)}"${x.path === st.xFrom ? " selected" : ""}>${esc(pathName(x.path))} (${x.count.toLocaleString()})</option>`).join("")}</select>
+        <button type="button" class="ash-act" data-ash="xAll" title="${H("All of them")}">${H("All")}</button>
+        <b>${H("for")}</b><select data-ash-x="to">${pays.map((r) => `<option value="${esc(r.key)}"${r.key === st.xTo ? " selected" : ""}>${esc(r.name)}</option>`).join("")}</select></div>
+      <div class="ash-row" style="padding:4px 0">${result}</div>
+      <div class="ash-row"><button type="button" class="ash-act" data-ash="exchange"${q.err ? " disabled" : ""}><i class="fas fa-coins"></i> ${H("Exchange")}</button></div>`;
+  }
+
+  /** 1.44: the GM's money changing settings. */
+  function exchangeSetting(shop, s) {
+    const X = s.exchange;
+    const head = `<div class="ash-row"><label><input type="checkbox" data-ash-set="xOn"${X.on ? " checked" : ""}> ${H("Changes money")}</label>
+      <label title="${H("No buying or selling: only the Exchange tab (a money changer)")}"><input type="checkbox" data-ash-set="xOnly"${X.only ? " checked" : ""}> ${H("Only changes money (money changer)")}</label>
+      ${X.on ? `<label>${H("Fee")} <input type="number" data-ash-set="xFee" value="${X.fee}" min="0" max="100" style="width:4em"> %</label>
+      <label title="${H("Pays out without taking the coins from its purse")}"><input type="checkbox" data-ash-set="xUnl"${X.unlimited ? " checked" : ""}> ${H("Never runs out of coins")}</label>` : ""}</div>`;
+    if (!X.on) return head;
+    return `${head}<table class="ash-t" style="margin:2px 0 6px"><tr><th>${H("Currency")}</th><th class="n">${H("Takes it")}</th><th class="n">${H("At")}</th><th class="n">${H("Pays in it")}</th></tr>
+      ${exchangeRows(shop).map((r) => `<tr><td>${esc(r.name)}</td><td class="n"><input type="checkbox" data-ash-xr="${esc(r.key)}" data-f="takes"${r.takes ? " checked" : ""}></td>
+        <td class="n"><input type="number" data-ash-xr="${esc(r.key)}" data-f="rate" value="${r.rate}" min="0" max="1000" style="width:4.5em"> %</td>
+        <td class="n"><input type="checkbox" data-ash-xr="${esc(r.key)}" data-f="pays"${r.pays ? " checked" : ""}></td></tr>`).join("")}</table>
+      <p class="muted" style="margin:2px 0;font-size:0.85em">${H("At: what a currency's coins are worth to the changer (out-of-circulation coins at 80%, say). The fee comes off every exchange. Change paid in the biggest coins that fit; less than a coin stays with the changer.")}</p>`;
+  }
+
   /** 1.40: Coins it takes: any coins, or one of D35E's custom currencies (shown only when the world has custom coins). */
   function coinsSetting(s) {
     const groups = currencyGroups();
@@ -951,6 +1086,7 @@ const AXECLEFT_TRADE_HOST = (() => {
         <label>${H("Trades in chat")}</label><span><select data-ash-set="chat">${[["public", /*t*/"For everyone"], ["gm", /*t*/"GM only"], ["none", /*t*/"Not shown"]].map(([k, l]) => `<option value="${k}"${s.chat === k ? " selected" : ""}>${H(l)}</option>`).join("")}</select></span>
         ${coinsSetting(s)}
       </div>
+      ${exchangeSetting(shop, s)}
       <p class="muted" style="margin:2px 0;font-size:0.85em">${H("Trade goods are gems, art and jewelry (D35E's Full Resale Price). Empty: the world's house rule, set in the module settings ({sell}% / {buy}%).", { sell: worldPct("tradeGoodsSell"), buy: worldPct("tradeGoodsBuy") })}</p>
       <div class="ash-row"><label><input type="checkbox" data-ash-set="haggle"${s.haggle ? " checked" : ""}> ${H("Players can haggle (you approve each one), with:")}</label>
         ${HAGGLE_SKILLS.map(([k, label]) => `<label><input type="checkbox" data-ash-skill="${k}"${s.skills[k] ? " checked" : ""}${s.haggle ? "" : " disabled"}> ${H(label)}</label>`).join("")}</div>
@@ -1082,6 +1218,14 @@ const AXECLEFT_TRADE_HOST = (() => {
         return run(() => call("buy", { shop: shop.uuid, item: id, qty, buyer: buyer.uuid }));
       }
       if (act === "sell") return sellFlow(sheet, shop, buyer, id, run);
+      if (act === "xAll") { const x = buyer ? stacks(buyer).find((c) => c.path === st.xFrom) : null; if (x) st.xQty = x.count; return rerender(sheet); }
+      if (act === "exchange") {
+        if (!buyer) return;
+        const q = exchangeQuote(shop, buyer, st.xFrom, st.xQty, st.xTo);
+        if (q.err) return ui.notifications.warn(t(q.err, q.data));
+        if (!(await confirmTrade(t("Exchange"), H("{name} changes {give} for {got}?", { name: buyer.name, give: coinsText([q.give]), got: coinsText(q.out) })))) return;
+        return run(() => call("exchange", { shop: shop.uuid, buyer: buyer.uuid, path: st.xFrom, qty: st.xQty, to: st.xTo }));
+      }
       if (act === "pickpocket") return stealFlow({ kind: "pocket", target: shop, thief: buyer });
       if (act === "shoplift") return stealFlow({ kind: "shoplift", target: shop, itemId: id, thief: buyer });
       if (act === "cart") {
@@ -1175,7 +1319,22 @@ const AXECLEFT_TRADE_HOST = (() => {
     root.addEventListener("change", async (ev) => {
       const el = ev.target;
       if (el.dataset.ash === "buyer") { st.buyer = el.value; return rerender(sheet); }
+      if (el.dataset.ashX) { const k = el.dataset.ashX; if (k === "qty") st.xQty = Math.max(1, Math.floor(Number(el.value) || 1)); else { st[k === "from" ? "xFrom" : "xTo"] = el.value; if (k === "from") st.xQty = null; } return rerender(sheet); }
       if (!game.user.isGM) return;
+      if (["xOn", "xOnly", "xUnl", "xFee"].includes(el.dataset.ashSet)) {
+        const F = `flags.${FLAG}.${KEY}.exchange`, k = el.dataset.ashSet;
+        if (k === "xFee") return shop.update({ [`${F}.fee`]: Math.max(0, Math.min(100, Number(el.value) || 0)) });
+        const u = { [`${F}.${k === "xOn" ? "on" : k === "xOnly" ? "only" : "unlimited"}`]: el.checked };
+        if (k === "xOnly" && el.checked) u[`${F}.on`] = true;
+        if (k === "xOn" && !el.checked) u[`${F}.only`] = false;
+        return shop.update(u);
+      }
+      if (el.dataset.ashXr) {
+        const rows = exchangeRows(shop).map((r) => ({ key: r.key, takes: r.takes, rate: r.rate, pays: r.pays }));
+        const r = rows.find((x) => x.key === el.dataset.ashXr); if (!r) return;
+        if (el.dataset.f === "rate") r.rate = Math.max(0, Number(el.value) || 0); else r[el.dataset.f] = el.checked;
+        return shop.update({ [`flags.${FLAG}.${KEY}.exchange.rows`]: rows });
+      }
       const set = el.dataset.ashSet, coin = el.dataset.ashCoin;
       if (coin) return shop.update({ [coin.startsWith("custom:") ? `system.customCurrency.${coin.slice(7)}` : `system.currency.${coin}`]: Math.max(0, Math.floor(Number(el.value) || 0)) });
       if (set === "coins") {
@@ -1782,8 +1941,9 @@ const AXECLEFT_TRADE_HOST = (() => {
   }
 
   /** Make an actor a shop (the Merchant Generator calls this): our sheet and the shop settings. */
-  function shopUpdate({ sell, buy, security } = {}) {
+  function shopUpdate({ sell, buy, security, exchange } = {}) {
     const u = { "flags.core.sheetClass": SHEET, [`flags.${FLAG}.${KEY}.mode`]: "merchant" };
+    if (exchange && typeof exchange === "object") u[`flags.${FLAG}.${KEY}.exchange`] = { on: true, only: !!exchange.only, unlimited: !!exchange.unlimited, fee: Number.isFinite(Number(exchange.fee)) ? Number(exchange.fee) : 5, rows: [] };
     if (sell != null) u[`flags.${FLAG}.${KEY}.sell`] = Number(sell);
     if (buy != null) u[`flags.${FLAG}.${KEY}.buy`] = Number(buy);
     if (Array.isArray(security)) u[`flags.${FLAG}.${KEY}.security`] = security.filter((k) => SECURITY.some((x) => x.key === k));

@@ -15,7 +15,7 @@
  * Other modules can add shop types:
  *   AxecleftMerchants.registerMerchantType({ module, key, label, categories: { "mundane:weapon": 5, ... }, filter, tags });
  */
-const AXECLEFT_MERCHANTS_VERSION = 7.98; // 7.98: Shop Tags tab: with no row ticked, Add, Remove, Clear and Reset work on the row you last clicked or typed in (and tick it), and clicking an item's name ticks its row; 7.97: texts translated from this module's own language file first (Axecleft's Tools 9.78); 7.96: Security (guards, wards, locked goods…): how hard the shop is to rob (Axecleft's Shop 1.21); 7.95: merchants get Axecleft's own shop sheet (axecleft-trade.js) when it's loaded; 7.94: a tour of each tab (Tour Management, and the window's ⋮ menu); 7.6: text in the world's language (Axecleft's Tools 8.2 language files); 7.7: shop names through the grammar and word files (Tools 8.4); 7.8: shop words have their own word-file lines (Shop: Anvil); 7.9: Foundry v11 (Tools 9 window and dialogs)
+const AXECLEFT_MERCHANTS_VERSION = 7.99; // 7.99: Merchant tab: a Shop name field beside Name (blank: random; the dice fills both; suggested by Seph); a Money changer shop type: no stock, it only changes money (Axecleft's Shop 1.44; suggested by Seph); 7.98: Shop Tags tab: with no row ticked, Add, Remove, Clear and Reset work on the row you last clicked or typed in (and tick it), and clicking an item's name ticks its row; 7.97: texts translated from this module's own language file first (Axecleft's Tools 9.78); 7.96: Security (guards, wards, locked goods…): how hard the shop is to rob (Axecleft's Shop 1.21); 7.95: merchants get Axecleft's own shop sheet (axecleft-trade.js) when it's loaded; 7.94: a tour of each tab (Tour Management, and the window's ⋮ menu); 7.6: text in the world's language (Axecleft's Tools 8.2 language files); 7.7: shop names through the grammar and word files (Tools 8.4); 7.8: shop words have their own word-file lines (Shop: Anvil); 7.9: Foundry v11 (Tools 9 window and dialogs)
 const AXECLEFT_MERCHANTS_HOST = (() => {
   try { return decodeURIComponent(new URL(import.meta.url).pathname).match(/\/modules\/([^/]+)\//)?.[1] ?? null; } catch (e) { return null; }
 })();
@@ -83,6 +83,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
     { key: "magic", trade: "Arcana", nouns: ["Star", "Moon", "Grimoire", "Orb", "Sigil"], label: /*t*/"Magic shop", categories: { "magic:potion": 3, "magic:scroll": 3, "magic:wand": 2, "magic:wondrous": 2, "magic:ring": 1, "magic:rod": 1, "magic:staff": 1, "magic:weapon": 1, "magic:armor": 1 } },
     { key: "exotic", trade: "Exotic Goods", nouns: ["Peacock", "Spice", "Silk", "Elephant"], label: /*t*/"Exotic goods", categories: { art: 3, gem: 2, "magic:wondrous": 2, "magic:potion": 1 } },
     { key: "fence", trade: "Pawn & Trade", nouns: ["Purse", "Key", "Rat", "Lockbox"], label: /*t*/"Fence / pawnbroker", categories: { gem: 2, art: 2, "mundane:gear": 2, "standard:weapon": 1, "standard:armor": 1, "mundane:weapon": 1, "mundane:armor": 1, "magic:potion": 1, "mundane:poison": 1 } },
+    { key: "changer", trade: "Exchange", nouns: ["Scales", "Coin", "Purse", "Ledger", "Lockbox"], label: /*t*/"Money changer", categories: {}, changer: true },
     { key: "blackmarket", trade: "Goods", nouns: ["Mask", "Dagger", "Raven", "Shadow", "Viper", "Lockbox"], label: /*t*/"Black market", categories: { "mundane:poison": 5, gem: 1, art: 1, "mundane:gear": 1, "mundane:weapon": 1, "mundane:armor": 1, "magic:potion": 1, "magic:wondrous": 1 } },
   ];
 
@@ -522,7 +523,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
       const Trade = globalThis.AxecleftTrade;
       const upd = {
         "flags.core.sheetClass": Trade?.SHEET ?? SHEET,
-        ...(Trade?.shopUpdate ? Trade.shopUpdate({ sell, buy: Number(o.buy) || 50, security: Array.isArray(o.security) ? o.security : [] }) : {}),
+        ...(Trade?.shopUpdate ? Trade.shopUpdate({ sell, buy: Number(o.buy) || 50, security: Array.isArray(o.security) ? o.security : [], exchange: stock.type.changer && !restock ? { only: true, unlimited: true, fee: 5 } : null }) : {}),
         "flags.D35E.lootsheettype": "Merchant",
         "flags.D35E.priceModifier": sell / 100,
         "flags.D35E.priceModifierBuy": (Number(o.buy) || 50) / 100,
@@ -585,7 +586,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
         ${person ? `<p><em>${esc(t("{name}, {who}, proprietor of {shop}.", { name: person.name, who: whoText(person), shop: person.shop }))}</em></p>` : ""}
         <p>${where}${traits} ${esc(t("Sells at {sell}%, buys at {buy}%.", { sell: o.sell, buy: Number(o.buy) || 50 }))}${purseText ? ` ${esc(t(restock ? "Added to the purse: {coins}." : "Purse: {coins}.", { coins: purseText }))}` : ""}</p>
         ${secList.length ? `<p>${esc(t("Security: {list}.", { list: secList.join(", ") }))}</p>` : ""}
-        ${list ? `<ol>${list}</ol>` : `<p>${esc(t("No stock."))}</p>`}${missing}${skipped}
+        ${stock.type.changer ? `<p>${esc(t("A money changer: no stock, it only changes money (5% fee, never runs out of coins). Set which currencies it takes, at what rate, and what it pays in, in its sheet's GM settings."))}</p>` : list ? `<ol>${list}</ol>` : `<p>${esc(t("No stock."))}</p>`}${missing}${skipped}
         <p><small>${esc(globalThis.AxecleftTrade ? t("Players buy and sell on the merchant's sheet (double-click its token). Open it to them with Limited or Observer ownership, or All players in the sheet's GM settings.") : t("Players buy and sell from the merchant's token on the scene. Set player permissions on the merchant sheet."))}</small></p>`,
     });
   }
@@ -712,7 +713,8 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
             ${opt("new", t("A new merchant"), mode)}${opt("selected", t("Selected tokens"), mode)}${opt("actor", t("A chosen actor or token"), mode)}</select></div>
           <div class="form-group" data-mode="new"><label>${esc(t("Race"))}</label><select name="race">${opt("", t("Random"), r("race", ""))}${RACES.map((x) => opt(x.key, t(x.label), r("race", ""))).join("")}</select></div>
           <div class="form-group" data-mode="new"><label>${esc(t("Sex"))}</label><select name="sex">${opt("", t("Random"), r("sex", ""))}${SEXES.map((x) => opt(x.key, t(x.label), r("sex", ""))).join("")}</select></div>
-          <div class="form-group" data-mode="new"><label>${esc(t("Name"))}</label><input type="text" name="name" placeholder="${esc(t("blank: a random name and shop"))}"><button type="button" data-action="rollName" title="${esc(t("Roll a name"))}" style="flex:0 0 2.2em"><i class="fas fa-dice"></i></button></div>
+          <div class="form-group" data-mode="new"><label>${esc(t("Name"))}</label><input type="text" name="name" placeholder="${esc(t("blank: a random name"))}"><button type="button" data-action="rollName" title="${esc(t("Roll a name and shop name"))}" style="flex:0 0 2.2em"><i class="fas fa-dice"></i></button></div>
+          <div class="form-group" data-mode="new"><label>${esc(t("Shop name"))}</label><input type="text" name="shop" placeholder="${esc(t("blank: a random shop name"))}"></div>
           <div class="form-group" data-mode="new"><label>${esc(t("Actor name"))}</label><select name="nameFormat">${opt("both", t("Merchant (Shop)"), r("nameFormat", "both"))}${opt("person", t("Merchant"), r("nameFormat", "both"))}${opt("shop", t("Shop"), r("nameFormat", "both"))}</select></div>
           <div class="form-group" data-mode="new"><label>${esc(t("Image"))}</label><input type="text" name="img" placeholder="${esc(portraitSetting().folder ? t("blank: a portrait from your portrait folder that fits") : t("optional portrait or token image"))}"><button type="button" data-action="pickImg" title="${esc(t("Browse"))}" style="flex:0 0 2.2em"><i class="fas fa-file-image"></i></button></div>
           <div class="form-group" data-mode="actor"><label>${esc(t("Actor or token"))}</label><select name="uuid">${actorOpts}</select></div>
@@ -885,6 +887,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
         form.querySelector("[data-sources]").innerHTML = (have.length ? `<span class="ok">✔ ${esc(names(have))}</span>` : "")
           + (noMod.length ? `<br><span class="no">✘ ${esc(t("{list}: needs {modules}", { list: names(noMod), modules: [...new Set(noMod.map((c) => t(CAT[c]?.module ?? "another module")))].join(", ") }))}</span>` : "")
           + (untagged.length ? `<br><span class="no">✘ ${esc(t("{list}: none in your item sources yet (see Shop Tags)", { list: names(untagged) }))}</span>` : "");
+        if (tp?.changer) form.querySelector("[data-sources]").innerHTML = globalThis.AxecleftTrade?.version >= 1.44 ? `<span class="ok">✔ ${esc(t("No stock: it only changes money, on Axecleft's Shop sheet"))}</span>` : `<span class="no">✘ ${esc(t("Needs Axecleft's Shop 1.44 or later (a module with it, updated)"))}</span>`;
         const town = SETTLEMENTS.find((s) => s.key === el("settlement").value);
         el("stock").placeholder = town.stock; el("purse").placeholder = town.purse;
       };
@@ -924,6 +927,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
         const p = randomMerchant(types().find((tp) => tp.key === el("type").value), { race: el("race").value, sex: el("sex").value, names: el("names").value });
         Object.assign(el("name").dataset, { shop: p.shop, rolled: p.name, race: p.raceKey, sex: p.sex });
         el("name").value = p.name;
+        el("shop").value = p.shop;
         ui.notifications.info(`${p.name}, ${whoText(p)}: ${p.shop}`);
       });
       action("pickImg", () => {
@@ -937,7 +941,7 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
         const opts = { type: v("type"), settlement: v("settlement"), cap: el("cap").checked, traits, security: sec, stock: v("stock").trim(), unappraised: Number(v("unappraised")),
           sell: Number(v("sell")), buy: Number(v("buy")), purse: v("purse").trim(), mode: v("mode"), uuid: v("uuid"), name: v("name"), nameFormat: v("nameFormat"),
           race: v("race"), sex: v("sex"), names: v("names"), img: v("img").trim(), stockMode: v("stockMode"), useSaved: el("useSaved").checked,
-          shop: el("name").dataset.rolled === v("name") ? el("name").dataset.shop : "" };
+          shop: v("shop").trim() };
         // A rolled name keeps the race and sex it was rolled for
         if (el("name").dataset.rolled === v("name") && v("name")) Object.assign(opts, { race: el("name").dataset.race, sex: el("name").dataset.sex });
         for (const k of ["type", "settlement", "unappraised", "sell", "buy", "mode", "nameFormat", "stockMode", "names"]) remember(k, String(opts[k]));
@@ -1281,7 +1285,8 @@ const AXECLEFT_MERCHANTS_HOST = (() => {
       { id: "prices", sel: "[data-sec=prices] > summary", title: /*t*/"Prices and purse", content: /*t*/"Click to open: the % of value the merchant sells at and buys at (SRD: half), and its purse in gp (dice; blank uses the settlement's)." },
       { id: "mode", field: "mode", title: /*t*/"Make", content: /*t*/"A new merchant, or stock the selected tokens or an actor you choose. For a merchant you already have, choose whether to replace its stock or restock it." },
       { id: "race", field: "race", title: /*t*/"Race and sex", content: /*t*/"For a new merchant: its race and sex, or Random. They pick its name and, if you set a portrait folder (People tab), its portrait." },
-      { id: "name", field: "name", title: /*t*/"Name", content: /*t*/"For a new merchant: blank for a random name and shop name, or the dice button to roll one now. Actor name sets whether the actor is named for the merchant, the shop or both." },
+      { id: "name", field: "name", title: /*t*/"Name", content: /*t*/"For a new merchant: blank for a random name, or the dice button to roll a name and a shop name now (change either before generating). Actor name sets whether the actor is named for the merchant, the shop or both." },
+      { id: "shop", field: "shop", title: /*t*/"Shop name", content: /*t*/"For a new merchant: the shop's name, or blank for a random one that fits the shop." },
       { id: "img", field: "img", title: /*t*/"Image", content: /*t*/"For a new merchant: a portrait or token image. Blank takes one from your portrait folder that fits, if you have set one." },
       { id: "generate", sel: "section.active [data-action=generate]", title: /*t*/"Generate Merchant", direction: "UP", content: /*t*/"Creates the merchant (in the Merchants Actors folder, permissions None: set player permissions on its sheet) or restocks the chosen ones. Players buy and sell from its token." },
     ]);

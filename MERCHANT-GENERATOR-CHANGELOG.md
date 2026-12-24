@@ -2,6 +2,13 @@
 
 File: scripts/axecleft-merchants.js. Ship the same copy in every Axecleft module, listed in module.json "esmodules" after axecleft-tools.js and axecleft-treasure.js (version 9 or later for this version). The highest version runs.
 
+## Merchant Generator 7.99 and Axecleft's Shop 1.43–1.44
+
+- **Money changing** (Shop 1.44, suggested by Seph): a merchant can exchange coins: any currency it takes, at its own rate, less a fee, set in the GM settings of its sheet.
+- **Money changer** shop type (7.99, suggested by Seph): no stock; it only changes money (5% fee, never runs out of coins). Set which currencies it takes, at what rate, and what it pays in, in its sheet's GM settings.
+- **Shop name** (7.99, suggested by Seph): a Shop name field beside Name on the Merchant tab; blank for a random one that fits the shop; the dice button fills both.
+- **Skill bonuses on the buttons** (Shop 1.43): Pick a pocket and the haggling buttons show the Trading as character's Sleight of Hand, Diplomacy, Intimidate or Bluff bonus.
+
 ## Axecleft's Shop 1.40
 
 - **Coins it takes** (suggested by Seph), in a merchant's GM shop settings, when the world has D35E custom coins:

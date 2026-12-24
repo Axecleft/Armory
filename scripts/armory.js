@@ -18,6 +18,7 @@ import { registerForge } from "./armory-forge.js";
 import { registerCrafting } from "./armory-craft.js";
 import { ArmoryIntelligence } from "./armory-intelligent.js";
 import { registerSockets } from "./armory-sockets.js";
+import { registerRepair } from "./armory-migrate.js";
 
 const MOD = "axeclefts-armory";
 const T = globalThis.AxecleftTreasure;
@@ -56,6 +57,7 @@ if (T?.registerSourceKind) {
 
 registerCrafting(api); // the shared Crafting window (magic and mundane arms and armor)
 registerSockets(api); // socket crystals (world setting, off by default)
+registerRepair(api); // 1.14.9.41: one-time repair of special abilities adding to the enhancement bonus (world setting, runs once)
 
 Hooks.once("init", () => {
   game.modules.get(MOD).api = api;
